@@ -25,6 +25,9 @@ $appCfg = require __DIR__ . '/../config/app.php';
 if (!defined('APP_VERSION')) {
     define('APP_VERSION', isset($appCfg['app_version']) ? (string)$appCfg['app_version'] : '1.0.0');
 }
+if (!defined('APP_MOBILE_APK_URL')) {
+    define('APP_MOBILE_APK_URL', isset($appCfg['mobile_apk_url']) ? (string)$appCfg['mobile_apk_url'] : '');
+}
 
 // Connect DB (errors are handled explicitly, never thrown to the browser)
 mysqli_report(MYSQLI_REPORT_OFF);

@@ -58,6 +58,12 @@ function sync_shape(string $entity, array $row): array
             // Older product rows stored one path directly instead of JSON.
             $image = $rawImages;
         }
+        if ($image !== null) {
+            $image = str_replace('\\', '/', $image);
+            if (strpos($image, '/') === false && !preg_match('~^[a-z][a-z0-9+.-]*://~i', $image)) {
+                $image = 'uploads/products/' . $image;
+            }
+        }
         $row['image'] = $image;
         unset($row['images']);
     }

@@ -41,7 +41,10 @@ $currentVersion = defined('APP_VERSION') ? (string)APP_VERSION : '1.0.0';
                     <div class="text-muted small">Installed version</div>
                     <div class="fs-5 fw-semibold"><?= h($currentVersion) ?> <span class="text-muted small" id="updCommit"></span></div>
                   </div>
-                  <div class="d-flex gap-2">
+                  <div class="d-flex flex-wrap gap-2">
+                    <?php if (defined('APP_MOBILE_APK_URL') && APP_MOBILE_APK_URL !== ''): ?>
+                      <a class="btn btn-outline-primary" href="<?= h(APP_MOBILE_APK_URL) ?>" target="_blank" rel="noopener"><i class="bi bi-phone me-1"></i>Download mobile APK</a>
+                    <?php endif; ?>
                     <button class="btn btn-outline-primary" id="btnCheck"><i class="bi bi-arrow-repeat me-1"></i>Check for updates</button>
                     <button class="btn btn-primary" id="btnApply" disabled><i class="bi bi-cloud-download me-1"></i>Update now</button>
                   </div>

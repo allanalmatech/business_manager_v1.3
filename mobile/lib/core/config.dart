@@ -2,7 +2,7 @@
 ///   flutter build apk --dart-define=BM_BASE_URL=https://shop.example.com
 class AppConfig {
   static const String baseUrl =
-      String.fromEnvironment('BM_BASE_URL', defaultValue: 'https://demo.example.com');
+      String.fromEnvironment('BM_BASE_URL', defaultValue: 'https://almatechconsults.com/system');
 
   /// How much of the image cache we keep on the phone.
   static const int imageCacheBudgetBytes = 60 * 1024 * 1024;

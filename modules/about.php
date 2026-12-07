@@ -44,9 +44,14 @@ require_once __DIR__ . '/../templates/layout/header.php';
                   <h1 class="h3 mb-1"><?= h(brand_name()) ?></h1>
                   <div class="text-muted">Running Business Manager <?= h(defined('APP_VERSION') ? 'v' . APP_VERSION : '') ?>: point of sale, stock, money and people in one place.</div>
                 </div>
-                <?php if (is_super_admin()): ?>
-                  <a class="btn btn-outline-secondary" href="<?= h($BASE_URL) ?>/modules/admin/settings.php#set-business"><i class="bi bi-palette" aria-hidden="true"></i>Change name &amp; logo</a>
-                <?php endif; ?>
+                <div class="d-flex flex-wrap gap-2">
+                  <?php if (defined('APP_MOBILE_APK_URL') && APP_MOBILE_APK_URL !== ''): ?>
+                    <a class="btn btn-primary" href="<?= h(APP_MOBILE_APK_URL) ?>" target="_blank" rel="noopener"><i class="bi bi-phone me-1" aria-hidden="true"></i>Download latest app</a>
+                  <?php endif; ?>
+                  <?php if (is_super_admin()): ?>
+                    <a class="btn btn-outline-secondary" href="<?= h($BASE_URL) ?>/modules/admin/settings.php#set-business"><i class="bi bi-palette" aria-hidden="true"></i>Change name &amp; logo</a>
+                  <?php endif; ?>
+                </div>
               </div>
             </section>
           </div>
