@@ -174,7 +174,7 @@ document.getElementById('formUploadTheme').addEventListener('submit', async (e) 
 .theme-card:hover {
     background-color: var(--light-color);
     transform: translateY(-4px);
-    box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+    box-shadow: var(--bm-shadow);
     border-color: var(--primary-color);
 }
 .theme-preview-circle {

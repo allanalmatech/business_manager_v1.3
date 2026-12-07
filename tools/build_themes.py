@@ -55,6 +55,20 @@ THEMES = {
                    sb_bg="#0d1422", sb_text="#d6e4f7", sb_muted="#93a8c4", sb_active_bg="#123b3f", sb_active_text="#7ff5e1", sb_border="#24344f"),
 }
 
+# Glass look: the second stop of each theme's accent gradient (buttons, active
+# menu item, icon tiles) and the soft glow painted into the page background.
+# primary_2 carries on_primary text too, so it is contrast-checked below.
+GRADIENT = {
+    "default": ("#0b6fa4", "#ffb48a"), "dark": ("#57d0f0", "#1d4a6e"),
+    "ocean": ("#0b6f6c", "#9fe3d6"), "forest": ("#3f6f0c", "#c9e7a8"),
+    "sunset": ("#b02a4f", "#ffc98a"), "royal": ("#2f55c4", "#ffc2b0"),
+    "slate": ("#2c6676", "#c8d6e4"), "rose": ("#9c2f6c", "#ffc2d4"),
+    "coffee": ("#8f4f16", "#f3d2a8"), "cyber": ("#4fb8ff", "#0f3b52"),
+}
+for _tid, (_p2, _glow) in GRADIENT.items():
+    THEMES[_tid]["primary_2"] = _p2
+    THEMES[_tid]["glow"] = _glow
+
 def rgb(h):
     h = h.lstrip("#")
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
@@ -75,6 +89,7 @@ PAIRS = [
     ("text", "bg", 4.5, "body text on page"), ("text", "surface", 4.5, "body text on cards"), ("text", "surface2", 4.5, "text on subtle panels"),
     ("muted", "bg", 4.5, "muted text on page"), ("muted", "surface", 4.5, "muted text on cards"), ("muted", "surface2", 4.5, "muted text on subtle panels"),
     ("on_primary", "primary", 4.5, "primary button label"), ("on_primary", "primary_hover", 4.5, "primary button label (hover)"),
+    ("on_primary", "primary_2", 4.5, "label on the accent gradient's second stop"),
     ("primary", "surface", 4.5, "links on cards"), ("primary", "bg", 4.5, "links on page"),
     ("sb_text", "sb_bg", 4.5, "sidebar text"), ("sb_muted", "sb_bg", 4.5, "sidebar section labels"),
     ("sb_active_text", "sb_active_bg", 4.5, "active sidebar item"), ("sb_text", "sb_active_bg", 4.5, "hovered sidebar item"),
@@ -105,6 +120,7 @@ def css_for(tid, t):
   --bm-border: {t['border']}; --bm-control-border: {t['control']};
   --bm-primary: {t['primary']}; --bm-primary-hover: {t['primary_hover']}; --bm-on-primary: {t['on_primary']};
   --bm-primary-rgb: {r('primary')};
+  --bm-primary-2: {t['primary_2']}; --bm-primary-2-rgb: {r('primary_2')}; --bm-glow: {t['glow']};
   --bm-success: {t['success']}; --bm-danger: {t['danger']}; --bm-warning: {t['warning']}; --bm-info: {t['info']};
   --bm-topbar-bg: {t['topbar']};
   --bm-sb-bg: {t['sb_bg']}; --bm-sb-text: {t['sb_text']}; --bm-sb-muted: {t['sb_muted']};

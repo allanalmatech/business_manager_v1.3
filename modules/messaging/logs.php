@@ -127,27 +127,27 @@ require_once dirname(dirname(__DIR__)) . '/templates/layout/header.php';
 
 <style>
 .logs-container{max-width:1400px;margin:0 auto}
-.logs-table{background:#fff;border-radius:.5rem;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-.logs-table th{background:#f8f9fa;border-bottom:2px solid #dee2e6;font-weight:600;color:#495057;position:sticky;top:0;z-index:10}
-.logs-table td{vertical-align:middle;border-bottom:1px solid #e9ecef}
+.logs-table{background:var(--bm-glass);border-radius:.5rem;overflow:hidden;box-shadow: var(--bm-shadow)}
+.logs-table th{background:var(--bm-glass-sunk);border-bottom:2px solid var(--bm-line);font-weight:600;color:var(--bm-muted);position:sticky;top:0;z-index:10}
+.logs-table td{vertical-align:middle;border-bottom:1px solid var(--bm-line)}
 .log-row{cursor:pointer;transition:.2s}
-.log-row:hover{background:#f8f9fa!important}
+.log-row:hover{background:var(--bm-glass-sunk)!important}
 .status-badge{padding:.25rem .75rem;border-radius:.375rem;font-size:.75rem;font-weight:600;text-transform:uppercase}
-.status-sent{background:#d1ecf1;color:#0f5132}
-.status-queued{background:#fff3cd;color:#856404}
-.status-failed{background:#f8d7da;color:#721c24}
-.status-delivered{background:#d4edda;color:#155724}
+.status-sent{background:color-mix(in srgb, var(--bm-info) 14%, transparent);color:#0f5132}
+.status-queued{background:color-mix(in srgb, var(--bm-warning) 14%, transparent);color:var(--bm-warning)}
+.status-failed{background:color-mix(in srgb, var(--bm-danger) 14%, transparent);color:var(--bm-danger)}
+.status-delivered{background:color-mix(in srgb, var(--bm-success) 14%, transparent);color:var(--bm-success)}
 .recipient-type{padding:.25rem .5rem;border-radius:.25rem;font-size:.75rem;font-weight:600}
-.type-user{background:#e3f2fd;color:#1565c0}
-.type-role{background:#f3e5f5;color:#7b1fa2}
-.type-all{background:#e8f5e8;color:#2e7d32}
+.type-user{background:color-mix(in srgb, var(--bm-primary) 12%, transparent);color:var(--bm-primary)}
+.type-role{background:color-mix(in srgb, var(--bm-primary) 10%, transparent);color:var(--bm-primary)}
+.type-all{background:color-mix(in srgb, var(--bm-success) 14%, transparent);color:var(--bm-success)}
 .message-preview{max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pagination{display:flex;justify-content:center;gap:.5rem;margin-top:1.5rem;flex-wrap:wrap}
-.pagination .page-link{padding:.5rem 1rem;border:1px solid #dee2e6;border-radius:.375rem;text-decoration:none;color:#495057}
-.pagination .page-link.active{background:#0d6efd;border-color:#0d6efd;color:#fff}
-.pagination .page-link.disabled{color:#6c757d;pointer-events:none}
-.modal-body .message-details{background:#f8f9fa;border-radius:.375rem;padding:1rem;margin:1rem 0}
-.modal-body .message-content{background:#fff;border:1px solid #e9ecef;border-radius:.375rem;padding:1rem;white-space:pre-wrap;line-height:1.6;max-height:400px;overflow:auto}
+.pagination .page-link{padding:.5rem 1rem;border:1px solid var(--bm-line);border-radius:.375rem;text-decoration:none;color:var(--bm-muted)}
+.pagination .page-link.active{background:var(--bm-primary);border-color:var(--bm-primary);color:#fff}
+.pagination .page-link.disabled{color:var(--bm-muted);pointer-events:none}
+.modal-body .message-details{background:var(--bm-glass-sunk);border-radius:.375rem;padding:1rem;margin:1rem 0}
+.modal-body .message-content{background:var(--bm-glass);border:1px solid var(--bm-line);border-radius:.375rem;padding:1rem;white-space:pre-wrap;line-height:1.6;max-height:400px;overflow:auto}
 </style>
 
 <div class="app-shell">

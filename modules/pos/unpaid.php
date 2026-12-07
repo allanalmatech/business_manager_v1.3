@@ -191,20 +191,20 @@ require_once __DIR__ . '/../../templates/layout/header.php';
       <style>
         .filter-card {
           border: none;
-          box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+          box-shadow: var(--bm-shadow);
           border-radius: var(--card-radius);
         }
         .table-card {
           border: none;
-          box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+          box-shadow: var(--bm-shadow);
           border-radius: var(--card-radius);
           overflow: hidden;
         }
         .table th {
-          border-bottom: 2px solid #e9ecef;
+          border-bottom: 2px solid var(--bm-line);
           font-weight: 600;
-          color: #495057;
-          background-color: #f8f9fa;
+          color: var(--bm-muted);
+          background-color: var(--bm-glass-sunk);
         }
         .status-badge {
           font-size: 0.75rem;
@@ -213,7 +213,7 @@ require_once __DIR__ . '/../../templates/layout/header.php';
           font-weight: 500;
         }
         .unpaid-badge {
-          background: #dc3545;
+          background: var(--bm-danger);
           color: white;
           font-weight: 600;
         }
@@ -235,10 +235,10 @@ require_once __DIR__ . '/../../templates/layout/header.php';
           border-radius: 8px;
           margin: 0 2px;
           border: none;
-          color: #667eea;
+          color: var(--bm-primary);
         }
         .pagination .page-item.active .page-link {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          background: var(--bm-grad);
         }
         .summary-stats {
           display: flex;
@@ -246,25 +246,25 @@ require_once __DIR__ . '/../../templates/layout/header.php';
           margin-bottom: 1rem;
         }
         .stat-card {
-          background: white;
+          background: var(--bm-glass);
           padding: 1rem;
           border-radius: 12px;
-          box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+          box-shadow: var(--bm-shadow);
           flex: 1;
           text-align: center;
         }
         .stat-value {
           font-size: 1.5rem;
           font-weight: 700;
-          color: #f5576c;
+          color: var(--bm-danger);
         }
         .stat-label {
           font-size: 0.875rem;
-          color: #6c757d;
+          color: var(--bm-muted);
           margin-top: 0.25rem;
         }
         .unpaid-header {
-          background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+          background: linear-gradient(135deg, #e2577c, var(--bm-danger));
           color: white;
           padding: 2rem 0;
           margin-bottom: 2rem;
@@ -273,24 +273,24 @@ require_once __DIR__ . '/../../templates/layout/header.php';
 
         /* Dark theme card header fixes */
         [data-theme="dark"] .card-header.bg-white {
-          background: #222222 !important;
-          color: #eaeaea !important;
-          border-color: rgba(255,255,255,0.12) !important;
+          background: var(--bm-glass-sunk) !important;
+          color: var(--bm-text) !important;
+          border-color: var(--bm-line) !important;
         }
 
         [data-theme="dark"] .card-header.bg-white h6 {
-          color: #eaeaea !important;
+          color: var(--bm-text) !important;
         }
 
         [data-theme="dark"] .card-header.bg-white i {
-          color: #eaeaea !important;
+          color: var(--bm-text) !important;
         }
 
         /* Dark theme stat cards */
         [data-theme="dark"] .stat-card {
-          background: #2d2d2d !important;
-          border: 1px solid rgba(255,255,255,0.12) !important;
-          color: #eaeaea !important;
+          background: var(--bm-glass) !important;
+          border: 1px solid var(--bm-line) !important;
+          color: var(--bm-text) !important;
         }
 
         [data-theme="dark"] .stat-value {
@@ -298,7 +298,7 @@ require_once __DIR__ . '/../../templates/layout/header.php';
         }
 
         [data-theme="dark"] .stat-label {
-          color: #bdbdbd !important;
+          color: var(--bm-muted) !important;
         }
 
         @media (max-width: 768px) {

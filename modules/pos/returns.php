@@ -346,20 +346,20 @@ require_once __DIR__ . '/../../templates/layout/header.php';
       <style>
         .filter-card {
           border: none;
-          box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+          box-shadow: var(--bm-shadow);
           border-radius: var(--card-radius);
         }
         .table-card {
           border: none;
-          box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+          box-shadow: var(--bm-shadow);
           border-radius: var(--card-radius);
           overflow: hidden;
         }
         .table th {
-          border-bottom: 2px solid #e9ecef;
+          border-bottom: 2px solid var(--bm-line);
           font-weight: 600;
-          color: #495057;
-          background-color: #f8f9fa;
+          color: var(--bm-muted);
+          background-color: var(--bm-glass-sunk);
         }
         .status-badge {
           font-size: 0.75rem;
@@ -385,10 +385,10 @@ require_once __DIR__ . '/../../templates/layout/header.php';
           border-radius: 8px;
           margin: 0 2px;
           border: none;
-          color: #667eea;
+          color: var(--bm-primary);
         }
         .pagination .page-item.active .page-link {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          background: var(--bm-grad);
         }
         .summary-stats {
           display: flex;
@@ -396,25 +396,25 @@ require_once __DIR__ . '/../../templates/layout/header.php';
           margin-bottom: 1rem;
         }
         .stat-card {
-          background: white;
+          background: var(--bm-glass);
           padding: 1rem;
           border-radius: 12px;
-          box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+          box-shadow: var(--bm-shadow);
           flex: 1;
           text-align: center;
         }
         .stat-value {
           font-size: 1.5rem;
           font-weight: 700;
-          color: #dc3545;
+          color: var(--bm-danger);
         }
         .stat-label {
           font-size: 0.875rem;
-          color: #6c757d;
+          color: var(--bm-muted);
           margin-top: 0.25rem;
         }
         .returns-header {
-          background: linear-gradient(135deg, #ff6b6b 0%, #dc3545 100%);
+          background: linear-gradient(135deg, #e2577c, var(--bm-danger));
           color: white;
           padding: 2rem 0;
           margin-bottom: 2rem;

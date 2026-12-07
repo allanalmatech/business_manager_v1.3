@@ -47,9 +47,9 @@ require_once dirname(dirname(__DIR__)) . '/templates/layout/header.php';
 
 <style>
 .queue-wrap{max-width:1200px;margin:0 auto}
-.cardx{background:#fff;border:1px solid #e9ecef;border-radius:.5rem;padding:1rem;margin-bottom:.75rem}
+.cardx{background:var(--bm-glass);border:1px solid var(--bm-line);border-radius:.5rem;padding:1rem;margin-bottom:.75rem}
 .badge-sm{font-size:.75rem}
-.msg-preview{color:#6c757d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:700px}
+.msg-preview{color:var(--bm-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:700px}
 </style>
 
 <div class="app-shell">

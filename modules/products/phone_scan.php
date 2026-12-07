@@ -35,15 +35,21 @@ $stmt->close();
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Phone QR Scanner</title>
-  <link href="<?= h($BASE_URL) ?>/assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="<?= h($BASE_URL) ?>/assets/vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
+  <link href="<?= h($BASE_URL) ?>/assets/vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="<?= h($BASE_URL) ?>/assets/css/themes/themes_bundle.css" rel="stylesheet">
+  <link href="<?= h($BASE_URL) ?>/assets/css/main.css" rel="stylesheet">
+  <link href="<?= h($BASE_URL) ?>/assets/css/forms.css" rel="stylesheet">
+  <link href="<?= h($BASE_URL) ?>/assets/css/icons.css" rel="stylesheet">
+  <link href="<?= h($BASE_URL) ?>/assets/css/glass.css" rel="stylesheet">
   <style>
-    body{background:#f6f7fb;}
+    
     .card{border:0;border-radius:18px;}
     .preview{
       width:100%; max-height:40vh; object-fit:contain;
-      background:#fff; border:1px dashed #cfd4da; border-radius:12px;
+      background:var(--bm-glass); border:1px dashed #cfd4da; border-radius:12px;
     }
-    .muted{color:#6c757d;}
+    .muted{color:var(--bm-muted);}
   </style>
 </head>
 <body class="py-3">

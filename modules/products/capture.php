@@ -37,15 +37,21 @@ $_SESSION['mobile_csrf'] = $csrf;
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Capture Product Image</title>
-  <link href="<?= h($BASE_URL) ?>/assets/vendor/bootstrap/css/bootstrap.min.css" rel="stylesheet">
+  <link href="<?= h($BASE_URL) ?>/assets/vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
+  <link href="<?= h($BASE_URL) ?>/assets/vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="<?= h($BASE_URL) ?>/assets/css/themes/themes_bundle.css" rel="stylesheet">
+  <link href="<?= h($BASE_URL) ?>/assets/css/main.css" rel="stylesheet">
+  <link href="<?= h($BASE_URL) ?>/assets/css/forms.css" rel="stylesheet">
+  <link href="<?= h($BASE_URL) ?>/assets/css/icons.css" rel="stylesheet">
+  <link href="<?= h($BASE_URL) ?>/assets/css/glass.css" rel="stylesheet">
   <style>
 :root{
-  --primary:#0d6efd;
-  --bg:#f6f7fb;
-  --card:#ffffff;
-  --border:#dbe2ee;
-  --muted:#6c757d;
-  --text:#111827;
+  --primary:var(--bm-primary);
+  --bg:transparent;
+  --card:var(--bm-glass);
+  --border:var(--bm-line);
+  --muted:var(--bm-muted);
+  --text:var(--bm-text);
 }
 
 *{ box-sizing:border-box; }
@@ -53,7 +59,7 @@ $_SESSION['mobile_csrf'] = $csrf;
 body{
   margin:0;
   background:var(--bg);
-  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial;
+  font-family:var(--bm-font);
   color:var(--text);
 }
 
@@ -91,8 +97,8 @@ body{
 }
 
 .tip{
-  background:#eef6ff;
-  border:1px solid #d6e9ff;
+  background:color-mix(in srgb, var(--bm-primary) 10%, transparent);
+  border:1px solid color-mix(in srgb, var(--bm-primary) 20%, transparent);
   border-radius:14px;
   padding:10px 12px;
   font-size:.92rem;
@@ -104,7 +110,7 @@ body{
   height:280px;
   border:2px dashed var(--border);
   border-radius:16px;
-  background:#fff;
+  background:var(--bm-glass);
   display:flex;
   align-items:center;
   justify-content:center;
@@ -139,7 +145,7 @@ body{
   border-radius:16px;
   font-weight:600;
   border:1px solid var(--border);
-  background:#fff;
+  background:var(--bm-glass);
   color:var(--text);
   cursor:pointer;
   user-select:none;
@@ -162,7 +168,7 @@ body{
   border-radius:16px;
   font-weight:700;
   border:0;
-  background:#16a34a;
+  background:var(--bm-success);
   color:#fff;
   cursor:pointer;
 }
@@ -237,7 +243,6 @@ body{
 </body>
 
 <!-- Bootstrap Icons (optional; remove if you already load icons globally) -->
-<link rel="stylesheet" href="<?= h($BASE_URL) ?>/assets/vendor/bootstrap-icons/bootstrap-icons.css">
 
 <script>
 const BASE_URL = <?= json_encode($BASE_URL) ?>;

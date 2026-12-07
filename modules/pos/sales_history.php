@@ -252,7 +252,7 @@ require_once __DIR__ . '/../../templates/layout/header.php';
       <link rel="stylesheet" href="<?= htmlspecialchars($GLOBALS['BASE_URL'] ?? '') ?>/assets/vendor/bootstrap-icons/bootstrap-icons.min.css">
       <style>
         .sales-header {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          background: var(--bm-grad);
           color: white;
           padding: 2rem 0;
           margin-bottom: 2rem;
@@ -260,20 +260,20 @@ require_once __DIR__ . '/../../templates/layout/header.php';
         }
         .filter-card {
           border: none;
-          box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+          box-shadow: var(--bm-shadow);
           border-radius: var(--card-radius);
         }
         .table-card {
           border: none;
-          box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+          box-shadow: var(--bm-shadow);
           border-radius: var(--card-radius);
           overflow: hidden;
         }
         .table th {
-          border-bottom: 2px solid #e9ecef;
+          border-bottom: 2px solid var(--bm-line);
           font-weight: 600;
-          color: #495057;
-          background-color: #f8f9fa;
+          color: var(--bm-muted);
+          background-color: var(--bm-glass-sunk);
         }
         .status-badge {
           font-size: 0.75rem;
@@ -299,10 +299,10 @@ require_once __DIR__ . '/../../templates/layout/header.php';
           border-radius: 8px;
           margin: 0 2px;
           border: none;
-          color: #667eea;
+          color: var(--bm-primary);
         }
         .pagination .page-item.active .page-link {
-          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          background: var(--bm-grad);
         }
         .summary-stats {
           display: flex;
@@ -310,21 +310,21 @@ require_once __DIR__ . '/../../templates/layout/header.php';
           margin-bottom: 1rem;
         }
         .stat-card {
-          background: white;
+          background: var(--bm-glass);
           padding: 1rem;
           border-radius: 12px;
-          box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+          box-shadow: var(--bm-shadow);
           flex: 1;
           text-align: center;
         }
         .stat-value {
           font-size: 1.5rem;
           font-weight: 700;
-          color: #667eea;
+          color: var(--bm-primary);
         }
         .stat-label {
           font-size: 0.875rem;
-          color: #6c757d;
+          color: var(--bm-muted);
           margin-top: 0.25rem;
         }
         @media (max-width: 768px) {
@@ -340,60 +340,60 @@ require_once __DIR__ . '/../../templates/layout/header.php';
       <!-- Dark Theme Styles for Sales History -->
       <style>
         [data-theme="dark"] .sales-header {
-          background: linear-gradient(135deg, #375a7f 0%, #2f4f70 100%);
+          background: var(--bm-grad);
           color: white;
         }
 
         [data-theme="dark"] .filter-card {
-          background: #2d2d2d;
-          border-color: rgba(255,255,255,0.12);
+          background: var(--bm-glass);
+          border-color: var(--bm-line);
         }
 
         [data-theme="dark"] .filter-card .card-header {
-          background: #222222;
-          border-color: rgba(255,255,255,0.12);
-          color: #eaeaea;
+          background: var(--bm-glass-sunk);
+          border-color: var(--bm-line);
+          color: var(--bm-text);
         }
 
         [data-theme="dark"] .filter-card .card-body {
-          background: #2d2d2d;
-          color: #eaeaea;
+          background: var(--bm-glass);
+          color: var(--bm-text);
         }
 
         [data-theme="dark"] .table-card {
-          background: #2d2d2d;
-          border-color: rgba(255,255,255,0.12);
+          background: var(--bm-glass);
+          border-color: var(--bm-line);
         }
 
         [data-theme="dark"] .table-card .card-header {
-          background: #222222;
-          border-color: rgba(255,255,255,0.12);
-          color: #eaeaea;
+          background: var(--bm-glass-sunk);
+          border-color: var(--bm-line);
+          color: var(--bm-text);
         }
 
         [data-theme="dark"] .table {
-          color: #eaeaea;
+          color: var(--bm-text);
         }
 
         [data-theme="dark"] .table th {
-          background: #222222;
-          border-color: rgba(255,255,255,0.12);
-          color: #eaeaea;
+          background: var(--bm-glass-sunk);
+          border-color: var(--bm-line);
+          color: var(--bm-text);
         }
 
         [data-theme="dark"] .table td {
-          border-color: rgba(255,255,255,0.12);
-          color: #eaeaea;
+          border-color: var(--bm-line);
+          color: var(--bm-text);
         }
 
         [data-theme="dark"] .table-hover tbody tr:hover {
-          background: #222222;
+          background: var(--bm-glass-sunk);
         }
 
         [data-theme="dark"] .stat-card {
-          background: #2d2d2d;
-          border: 1px solid rgba(255,255,255,0.12);
-          color: #eaeaea;
+          background: var(--bm-glass);
+          border: 1px solid var(--bm-line);
+          color: var(--bm-text);
         }
 
         [data-theme="dark"] .stat-value {
@@ -401,31 +401,31 @@ require_once __DIR__ . '/../../templates/layout/header.php';
         }
 
         [data-theme="dark"] .stat-label {
-          color: #bdbdbd;
+          color: var(--bm-muted);
         }
 
         [data-theme="dark"] .form-control {
-          background: #2d2d2d;
-          border-color: rgba(255,255,255,0.12);
-          color: #eaeaea;
+          background: var(--bm-glass);
+          border-color: var(--bm-line);
+          color: var(--bm-text);
         }
 
         [data-theme="dark"] .form-control::placeholder {
-          color: #bdbdbd;
+          color: var(--bm-muted);
         }
 
         [data-theme="dark"] .form-select {
-          background: #2d2d2d;
-          border-color: rgba(255,255,255,0.12);
-          color: #eaeaea;
+          background: var(--bm-glass);
+          border-color: var(--bm-line);
+          color: var(--bm-text);
         }
 
         [data-theme="dark"] .form-label {
-          color: #eaeaea;
+          color: var(--bm-text);
         }
 
         [data-theme="dark"] .text-muted {
-          color: #bdbdbd !important;
+          color: var(--bm-muted) !important;
         }
 
         [data-theme="dark"] h2 {
@@ -433,46 +433,46 @@ require_once __DIR__ . '/../../templates/layout/header.php';
         }
 
         [data-theme="dark"] .btn-action {
-          background: #2d2d2d;
-          border-color: rgba(255,255,255,0.12);
-          color: #eaeaea;
+          background: var(--bm-glass);
+          border-color: var(--bm-line);
+          color: var(--bm-text);
         }
 
         [data-theme="dark"] .btn-action:hover {
-          background: #375a7f;
-          border-color: #375a7f;
+          background: var(--bm-primary);
+          border-color: var(--bm-primary);
           color: #ffffff;
         }
 
         [data-theme="dark"] .pagination .page-link {
-          background: #2d2d2d;
-          border-color: rgba(255,255,255,0.12);
-          color: #eaeaea;
+          background: var(--bm-glass);
+          border-color: var(--bm-line);
+          color: var(--bm-text);
         }
 
         [data-theme="dark"] .pagination .page-item.active .page-link {
-          background: #375a7f;
-          border-color: #375a7f;
+          background: var(--bm-primary);
+          border-color: var(--bm-primary);
           color: #ffffff;
         }
 
         [data-theme="dark"] .badge {
-          background: #375a7f;
+          background: var(--bm-primary);
           color: #ffffff;
         }
 
         [data-theme="dark"] .card-header.bg-white {
-          background: #222222 !important;
-          color: #eaeaea !important;
-          border-color: rgba(255,255,255,0.12) !important;
+          background: var(--bm-glass-sunk) !important;
+          color: var(--bm-text) !important;
+          border-color: var(--bm-line) !important;
         }
 
         [data-theme="dark"] .card-header.bg-white h6 {
-          color: #eaeaea !important;
+          color: var(--bm-text) !important;
         }
 
         [data-theme="dark"] .card-header.bg-white i {
-          color: #eaeaea !important;
+          color: var(--bm-text) !important;
         }
       </style>
 

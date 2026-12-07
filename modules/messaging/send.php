@@ -121,17 +121,17 @@ require_once dirname(dirname(__DIR__)) . '/templates/layout/header.php';
 
 <style>
 .message-form{max-width:900px;margin:0 auto}
-.form-section{background:#fff;border:1px solid #e9ecef;border-radius:.5rem;padding:1.5rem;margin-bottom:1.5rem}
+.form-section{background:var(--bm-glass);border:1px solid var(--bm-line);border-radius:.5rem;padding:1.5rem;margin-bottom:1.5rem}
 .recipient-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin-top:1rem}
-.recipient-option{padding:1rem;border:2px solid #e9ecef;border-radius:.375rem;cursor:pointer;transition:.2s}
-.recipient-option:hover{border-color:#0d6efd;background:#f8f9fa}
-.recipient-option.active{border-color:#0d6efd;background:#e7f1ff}
+.recipient-option{padding:1rem;border:2px solid var(--bm-line);border-radius:.375rem;cursor:pointer;transition:.2s}
+.recipient-option:hover{border-color:var(--bm-primary);background:var(--bm-glass-sunk)}
+.recipient-option.active{border-color:var(--bm-primary);background:color-mix(in srgb, var(--bm-primary) 12%, transparent)}
 .recipient-option input{margin-right:.5rem}
-.recipient-details{margin-top:1rem;padding:1rem;background:#f8f9fa;border-radius:.375rem}
+.recipient-details{margin-top:1rem;padding:1rem;background:var(--bm-glass-sunk);border-radius:.375rem}
 .schedule-section{display:none}
 .schedule-section.show{display:block}
-.message-preview{border:1px solid #e9ecef;border-radius:.375rem;padding:1rem;margin-top:1rem;background:#f8f9fa}
-.character-count{text-align:right;font-size:.875rem;color:#6c757d;margin-top:.25rem}
+.message-preview{border:1px solid var(--bm-line);border-radius:.375rem;padding:1rem;margin-top:1rem;background:var(--bm-glass-sunk)}
+.character-count{text-align:right;font-size:.875rem;color:var(--bm-muted);margin-top:.25rem}
 </style>
 
 <div class="app-shell">

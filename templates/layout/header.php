@@ -44,6 +44,11 @@ $V = defined('APP_VERSION') ? rawurlencode((string)APP_VERSION) : '1';
   <link rel="stylesheet" href="<?= $A ?>/css/forms.css?v=<?= $V ?>">
   <link rel="stylesheet" href="<?= $A ?>/css/tables.css?v=<?= $V ?>">
   <link rel="stylesheet" href="<?= $A ?>/css/print.css?v=<?= $V ?>">
+  <!-- Glass look: bundled fonts, duotone icons drawn over the Bootstrap Icons class names, then the glass layer -->
+  <link rel="preload" href="<?= $A ?>/vendor/fonts/onest-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="<?= $A ?>/vendor/fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="<?= $A ?>/css/icons.css?v=<?= $V ?>">
+  <link rel="stylesheet" href="<?= $A ?>/css/glass.css?v=<?= $V ?>">
   <?php if ($is_custom_theme): ?>
     <link rel="stylesheet" href="<?= $A ?>/css/themes/<?= htmlspecialchars($current_theme) ?>.css">
   <?php endif; ?>
@@ -51,7 +56,7 @@ $V = defined('APP_VERSION') ? rawurlencode((string)APP_VERSION) : '1';
     // Apply the saved sidebar state before first paint so the layout does not jump
     try { if (localStorage.getItem('bm.sidebar.collapsed') === '1') document.documentElement.classList.add('sb-pre-collapsed'); } catch (e) {}
   </script>
-  <style>html.sb-pre-collapsed .app-sidebar { width: var(--bm-rail-w); } html.sb-pre-collapsed .app-content { margin-left: var(--bm-rail-w); } @media (max-width: 991.98px) { html.sb-pre-collapsed .app-sidebar { width: min(86vw, 320px); } html.sb-pre-collapsed .app-content { margin-left: 0; } }</style>
+  <style>html.sb-pre-collapsed .app-sidebar { width: var(--bm-rail-w); } html.sb-pre-collapsed .app-content { margin-left: calc(var(--bm-rail-w) + var(--bm-gap, 0px)); } @media (max-width: 991.98px) { html.sb-pre-collapsed .app-sidebar { width: min(86vw, 320px); } html.sb-pre-collapsed .app-content { margin-left: 0; } }</style>
 
   <?php if (!empty($extra_css)) : ?>
     <?php foreach ((array)$extra_css as $css): ?>

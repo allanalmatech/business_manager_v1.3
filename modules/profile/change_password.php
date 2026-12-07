@@ -104,13 +104,13 @@ require_once dirname(dirname(__DIR__)) . '/templates/layout/header.php';
     transition: all 0.3s ease;
 }
 
-.strength-weak { background-color: #dc3545; width: 33%; }
-.strength-medium { background-color: #ffc107; width: 66%; }
-.strength-strong { background-color: #28a745; width: 100%; }
+.strength-weak { background-color: var(--bm-danger); width: 33%; }
+.strength-medium { background-color: var(--bm-warning); width: 66%; }
+.strength-strong { background-color: var(--bm-success); width: 100%; }
 
 .password-requirements {
     font-size: 0.875rem;
-    color: #6c757d;
+    color: var(--bm-muted);
     margin-top: 0.5rem;
 }
 
@@ -120,11 +120,11 @@ require_once dirname(dirname(__DIR__)) . '/templates/layout/header.php';
 }
 
 .requirement-met {
-    color: #28a745;
+    color: var(--bm-success);
 }
 
 .requirement-not-met {
-    color: #dc3545;
+    color: var(--bm-danger);
 }
 </style>
 

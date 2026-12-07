@@ -138,20 +138,20 @@ require_once dirname(dirname(__DIR__)) . '/templates/layout/header.php';
   .settings-search { max-width: 360px; }
   .settings-accordion .accordion-button { font-weight: 600; }
   .settings-key { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size: .9rem; }
-  .settings-desc { font-size: .85rem; color: #6c757d; }
-  .settings-row { border-bottom: 1px dashed rgba(0,0,0,.08); padding: .75rem 0; }
+  .settings-desc { font-size: .85rem; color: var(--bm-muted); }
+  .settings-row { border-bottom: 1px dashed var(--bm-line); padding: .75rem 0; }
   .settings-row:last-child { border-bottom: 0; }
   .settings-actions { display:flex; gap:.4rem; justify-content:flex-end; }
-  .badge-soft { background: rgba(13,110,253,.08); color:#0d6efd; border: 1px solid rgba(13,110,253,.15); }
-  .drawer { position: fixed; top: 0; right: -420px; width: 420px; height: 100vh; background: #fff; z-index: 1055; transition: right .2s ease; box-shadow: -10px 0 30px rgba(0,0,0,.15); }
+  .badge-soft { background: rgba(var(--bm-primary-rgb),.08); color:var(--bm-primary); border: 1px solid rgba(var(--bm-primary-rgb),.15); }
+  .drawer { position: fixed; top: 0; right: -420px; width: 420px; height: 100vh; background: var(--bm-glass); z-index: 1055; transition: right .2s ease; box-shadow: -10px 0 30px rgba(0,0,0,.15); }
   .drawer.open { right: 0; }
   .drawer-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 1050; display:none; }
   .drawer-backdrop.show { display:block; }
   @media (max-width: 500px){ .drawer{ width: 100%; } }
   .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; }
-  .toast { min-width: 250px; margin-bottom: 10px; background-color: #fff; border: 1px solid rgba(0,0,0,.1); box-shadow: 0 0.5rem 1rem rgba(0,0,0,.15); }
-  .toast-success { background-color: #198754; color: white; border-color: #198754; }
-  .toast-error { background-color: #dc3545; color: white; border-color: #dc3545; }
+  .toast { min-width: 250px; margin-bottom: 10px; background-color: var(--bm-glass); border: 1px solid rgba(0,0,0,.1); box-shadow: 0 0.5rem 1rem rgba(0,0,0,.15); }
+  .toast-success { background-color: var(--bm-success); color: white; border-color: var(--bm-success); }
+  .toast-error { background-color: var(--bm-danger); color: white; border-color: var(--bm-danger); }
   .toast.fade-in { animation: fadeIn 0.3s ease-in; display: block; }
   .toast.fade-out { animation: fadeOut 0.3s ease-out; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }

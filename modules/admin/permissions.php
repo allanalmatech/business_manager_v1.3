@@ -285,21 +285,21 @@ require_once dirname(dirname(__DIR__)) . '/templates/layout/header.php';
 
 <style>
 .table-group-header td {
-  border-bottom: 2px solid #dee2e6 !important;
+  border-bottom: 2px solid var(--bm-line) !important;
   font-size: 0.9rem;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 
 .table-subgroup-header td {
-  border-bottom: 1px solid #e9ecef !important;
+  border-bottom: 1px solid var(--bm-line) !important;
   font-size: 0.85rem;
   font-style: italic;
 }
 
 .table-group-header:hover,
 .table-subgroup-header:hover {
-  background-color: #f8f9fa !important;
+  background-color: var(--bm-glass-sunk) !important;
 }
 
 .badge {
