@@ -37,10 +37,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          mv mobile/build/app/outputs/flutter-apk/app-release.apk mobile/build/app/outputs/flutter-apk/business-manager.apk
           gh release delete mobile-latest --yes --cleanup-tag || true
           gh release create mobile-latest \
             --target "$GITHUB_SHA" \
             --title "Latest mobile APK" \
             --notes "Automatically built from main at $GITHUB_SHA." \
             --latest=false \
-            mobile/build/app/outputs/flutter-apk/app-release.apk#business-manager.apk
+            mobile/build/app/outputs/flutter-apk/business-manager.apk
