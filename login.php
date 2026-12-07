@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/audit.php';
+require_once __DIR__ . '/includes/branding.php';
 
 $BASE_URL = $GLOBALS['BASE_URL'] ?? '';
 
@@ -114,6 +115,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   .auth-title { font-family: var(--bm-font-display); font-weight: 800; font-size: clamp(1.8rem, 3vw, 2.4rem); letter-spacing: -.03em; margin: 1rem 0 .35rem; color: #fff; }
   .auth-sub { color: rgba(255, 255, 255, .88); margin: 0; font-size: 1rem; }
   .auth-aside .small > div { gap: .6rem !important; }
+  .auth-logo { display: block; width: 72px; height: 72px; margin-top: 1.25rem; border-radius: 20px; overflow: hidden; background: #fff; box-shadow: 0 14px 30px -14px rgba(0, 0, 0, .45); }
+  .auth-logo img { width: 100%; height: 100%; object-fit: contain; padding: 6px; }
+  .auth-credit { color: var(--bm-text); font-weight: 600; text-decoration: none; border-bottom: 1.5px solid rgba(var(--bm-primary-rgb), .5); }
+  .auth-credit:hover { color: var(--bm-primary); }
   .auth-body { padding: clamp(1.5rem, 4vw, 2.75rem); }
   .auth-body h5 { font-family: var(--bm-font-display); font-size: 1.5rem; letter-spacing: -.02em; }
   .input-icon { position: relative; }
@@ -152,7 +157,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     Secure Access
                   </div>
 
-                  <h3 class="auth-title">Business Manager</h3>
+                  <?php $loginLogo = brand_logo_url($BASE_URL); if ($loginLogo): ?>
+                    <span class="auth-logo"><img src="<?= htmlspecialchars($loginLogo) ?>" alt=""></span>
+                  <?php endif; ?>
+                  <h3 class="auth-title"><?= htmlspecialchars(brand_name()) ?></h3>
                   <p class="auth-sub">Sign in to continue to your dashboard.</p>
 
                   <div class="mt-4 small" style="opacity:.95;">
@@ -246,7 +254,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
 
         <div class="text-center small text-muted mt-3">
-          © <?= date('Y') ?> Business Manager • Powered by Alma Tech Labs Inc.
+          © <?= date('Y') ?> <?= htmlspecialchars(brand_name()) ?> • Developed by <a class="auth-credit" href="https://almatechconsults.com" target="_blank" rel="noopener">Alma Tech Labs Inc.</a>
         </div>
 
       </div>

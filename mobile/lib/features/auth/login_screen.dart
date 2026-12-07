@@ -3,9 +3,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
+import '../../core/app_icons.dart';
 import '../../core/result.dart';
+import '../../core/theme.dart';
 import '../../domain/models/catalog.dart';
 import '../../widgets/common.dart';
+import '../../widgets/glass.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.onSignedIn});
@@ -78,14 +81,24 @@ class _LoginScreenState extends State<LoginScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(color: c.primary, borderRadius: BorderRadius.circular(18)),
-                      child: Icon(Icons.storefront, color: c.onPrimary, size: 32),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(
+                          gradient: AppGradients.of(context),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: Colors.white.withOpacity(.18)),
+                          boxShadow: <BoxShadow>[
+                            BoxShadow(color: c.primary.withOpacity(.4), blurRadius: 24, offset: const Offset(0, 12), spreadRadius: -8),
+                          ],
+                        ),
+                        child: DuoIcon(AppIcons.storefront, color: c.onPrimary, size: 34),
+                      ),
                     ),
                     const SizedBox(height: 20),
-                    Text('Business Manager', style: Theme.of(context).textTheme.headlineSmall),
+                    Text('Business Manager', style: Theme.of(context).textTheme.headlineMedium),
                     const SizedBox(height: 4),
                     Text('Sign in to start selling', style: TextStyle(color: c.onSurfaceVariant)),
                     const SizedBox(height: 28),
@@ -93,7 +106,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       controller: _user,
                       autofillHints: const <String>[AutofillHints.username],
                       textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(labelText: 'Username', prefixIcon: Icon(Icons.person_outline)),
+                      decoration: const InputDecoration(labelText: 'Username', prefixIcon: DuoIcon(AppIcons.person)),
                       validator: (String? v) => (v == null || v.trim().isEmpty) ? 'Enter your username' : null,
                     ),
                     const SizedBox(height: 12),
@@ -105,10 +118,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       onFieldSubmitted: (_) => _busy ? null : _submit(),
                       decoration: InputDecoration(
                         labelText: 'Password',
-                        prefixIcon: const Icon(Icons.lock_outline),
+                        prefixIcon: const DuoIcon(AppIcons.lock),
                         suffixIcon: IconButton(
                           onPressed: () => setState(() => _showPassword = !_showPassword),
-                          icon: Icon(_showPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+                          icon: DuoIcon(_showPassword ? AppIcons.visibilityOff : AppIcons.visibility),
                           tooltip: _showPassword ? 'Hide password' : 'Show password',
                         ),
                       ),
@@ -124,7 +137,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         child: Row(
                           children: <Widget>[
-                            Icon(Icons.error_outline, color: c.onErrorContainer, size: 20),
+                            DuoIcon(AppIcons.error, color: c.onErrorContainer, size: 20),
                             const SizedBox(width: 10),
                             Expanded(child: Text(_error!, style: TextStyle(color: c.onErrorContainer))),
                           ],
@@ -132,9 +145,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ],
                     const SizedBox(height: 20),
-                    FilledButton(
+                    GradientButton(
                       onPressed: _busy ? null : _submit,
-                      child: _busy
+                      label: _busy
                           ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
                           : const Text('Sign in'),
                     ),

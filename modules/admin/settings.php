@@ -7,6 +7,7 @@ require_once dirname(__DIR__, 2) . '/includes/auth.php';
 require_once dirname(__DIR__, 2) . '/includes/helpers.php';
 require_once dirname(__DIR__, 2) . '/includes/rbac.php';
 require_once dirname(__DIR__, 2) . '/includes/settings.php';
+require_once dirname(__DIR__, 2) . '/includes/branding.php';
 
 require_super_admin();
 
@@ -64,6 +65,19 @@ require_once dirname(__DIR__, 2) . '/templates/layout/header.php';
                           <textarea class="form-control" rows="2" id="<?= h($cid) ?>" data-key="<?= h($key) ?>"><?= h($val) ?></textarea>
                         <?php elseif ($f['type'] === 'password'): ?>
                           <input class="form-control" type="password" autocomplete="new-password" id="<?= h($cid) ?>" data-key="<?= h($key) ?>" value="" placeholder="<?= $val !== '' ? 'Saved. Type to replace' : 'Not set' ?>">
+                        <?php elseif ($f['type'] === 'logo'): $logoUrl = brand_logo_url($BASE_URL); ?>
+                          <div class="bm-logo-field" id="<?= h($cid) ?>">
+                            <span class="bm-logo-preview <?= $logoUrl ? 'has-logo' : '' ?>" id="logoPreview">
+                              <?php if ($logoUrl): ?><img src="<?= h($logoUrl) ?>" alt="Current logo"><?php else: ?><i class="bi bi-shop" aria-hidden="true"></i><?php endif; ?>
+                            </span>
+                            <div class="d-flex flex-wrap gap-2">
+                              <label class="btn btn-outline-secondary btn-sm mb-0">
+                                <i class="bi bi-upload" aria-hidden="true"></i> Upload
+                                <input type="file" accept="image/png,image/jpeg,image/webp" id="logoFile" hidden>
+                              </label>
+                              <button type="button" class="btn btn-outline-danger btn-sm" id="logoRemove" <?= $logoUrl ? '' : 'hidden' ?>><i class="bi bi-trash" aria-hidden="true"></i> Remove</button>
+                            </div>
+                          </div>
                         <?php elseif ($f['type'] === 'theme'): ?>
                           <div class="bm-swatches" role="radiogroup" aria-label="Theme" id="<?= h($cid) ?>">
                             <?php foreach ($themes as $tid => $t): ?>
@@ -106,6 +120,7 @@ require_once dirname(__DIR__, 2) . '/templates/layout/header.php';
                   <a class="btn btn-outline-secondary btn-sm" href="<?= h($BASE_URL) ?>/modules/admin/users.php"><i class="bi bi-people me-1" aria-hidden="true"></i>Users</a>
                   <a class="btn btn-outline-secondary btn-sm" href="<?= h($BASE_URL) ?>/modules/admin/settings_advanced.php"><i class="bi bi-braces me-1" aria-hidden="true"></i>Advanced keys</a>
                   <a class="btn btn-outline-secondary btn-sm" href="<?= h($BASE_URL) ?>/setup.php"><i class="bi bi-box-arrow-in-down me-1" aria-hidden="true"></i>Install / uninstall</a>
+                  <a class="btn btn-outline-secondary btn-sm" href="<?= h($BASE_URL) ?>/modules/about.php"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>About</a>
                 </div>
               </div>
             </section>
@@ -123,6 +138,11 @@ require_once dirname(__DIR__, 2) . '/templates/layout/header.php';
   .bm-swatch-chip { display: flex; width: 100%; height: 44px; border-radius: 8px; overflow: hidden; border: 1px solid var(--bm-border); align-items: stretch; }
   .bm-swatch-chip span:first-child { width: 30%; } .bm-swatch-chip span:last-child { width: 26%; margin: 12px 0 12px auto; border-radius: 6px 0 0 6px; }
   .bm-setting-row.is-saving { opacity: .6; }
+  .bm-logo-field { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: flex-end; }
+  .bm-logo-preview { width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; overflow: hidden; font-size: 1.6rem; color: var(--bm-on-primary); background: var(--bm-grad, var(--bm-primary)); box-shadow: inset 0 1px 0 rgba(255,255,255,.3); }
+  .bm-logo-preview.has-logo { background: var(--bm-surface); border: 1px solid var(--bm-border); }
+  .bm-logo-preview img { width: 100%; height: 100%; object-fit: contain; }
+  .bm-logo-preview.is-saving { opacity: .5; }
   [id^="set-"] { scroll-margin-top: calc(var(--bm-topbar-h) + 12px); }
 </style>
 <script>
@@ -139,6 +159,42 @@ require_once dirname(__DIR__, 2) . '/templates/layout/header.php';
         return j.success;
       });
   }
+
+  // Logo: uploads straight away, then the menu shows it on the next page
+  (function () {
+    var input = document.getElementById('logoFile'), remove = document.getElementById('logoRemove'), preview = document.getElementById('logoPreview');
+    if (!input) return;
+    function send(fd) {
+      preview.classList.add('is-saving');
+      return fetch(BM.url('api/settings/logo.php'), { method: 'POST', body: fd })
+        .then(function (r) { return r.json(); })
+        .catch(function () { return { success: false, message: 'Could not reach the server.' }; })
+        .then(function (j) {
+          preview.classList.remove('is-saving');
+          BM.toast(j.message || (j.success ? 'Saved' : 'Not saved'), j.success ? 'success' : 'danger', j.success ? 2000 : 6000);
+          if (!j.success) return;
+          preview.innerHTML = '';
+          if (j.url) { var img = new Image(); img.src = j.url; img.alt = 'Current logo'; preview.appendChild(img); }
+          else { var i = document.createElement('i'); i.className = 'bi bi-shop'; preview.appendChild(i); }
+          preview.classList.toggle('has-logo', !!j.url);
+          remove.hidden = !j.url;
+          document.querySelectorAll('.sb-brand-mark').forEach(function (m) {
+            m.innerHTML = j.url ? '<img src="' + j.url + '" alt="">' : '<i class="bi bi-briefcase-fill"></i>';
+            m.classList.toggle('has-logo', !!j.url);
+          });
+        });
+    }
+    input.addEventListener('change', function () {
+      if (!input.files || !input.files[0]) return;
+      var fd = new FormData(); fd.append('file', input.files[0]); send(fd); input.value = '';
+    });
+    remove.addEventListener('click', function () {
+      BM.confirm('The menu goes back to the standard mark.', { title: 'Remove the logo?', danger: true, confirmText: 'Remove' }).then(function (ok) {
+        if (!ok) return;
+        var fd = new FormData(); fd.append('remove', '1'); send(fd);
+      });
+    });
+  })();
 
   // Fields that only matter for a chosen option (e.g. SMTP details) hide until needed
   function applyConditions() {

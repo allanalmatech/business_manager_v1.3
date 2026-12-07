@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
+import '../../core/app_icons.dart';
 import '../../core/money.dart';
 import '../../domain/models/catalog.dart';
 import '../../domain/models/sale.dart';
 import '../../widgets/common.dart';
+import '../../widgets/glass.dart';
 import 'receipt_screen.dart';
 
 /// Taking the money. Quick amounts for cash, because most sales are cash and
@@ -72,9 +74,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
               const SizedBox(height: 12),
               SegmentedButton<String>(
                 segments: const <ButtonSegment<String>>[
-                  ButtonSegment<String>(value: 'cash', label: Text('Cash'), icon: Icon(Icons.payments_outlined)),
-                  ButtonSegment<String>(value: 'mobile_money', label: Text('Mobile'), icon: Icon(Icons.smartphone)),
-                  ButtonSegment<String>(value: 'bank', label: Text('Bank'), icon: Icon(Icons.account_balance)),
+                  ButtonSegment<String>(value: 'cash', label: Text('Cash'), icon: DuoIcon(AppIcons.payments)),
+                  ButtonSegment<String>(value: 'mobile_money', label: Text('Mobile'), icon: DuoIcon(AppIcons.smartphone)),
+                  ButtonSegment<String>(value: 'bank', label: Text('Bank'), icon: DuoIcon(AppIcons.accountBalance)),
                 ],
                 selected: <String>{_method},
                 onSelectionChanged: (Set<String> v) => setState(() => _method = v.first),
@@ -87,7 +89,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   labelText: 'Amount received',
                   prefixText: session.currencySymbol,
                   suffixIcon: IconButton(
-                    icon: const Icon(Icons.add_circle_outline),
+                    icon: const DuoIcon(AppIcons.addCircle),
                     tooltip: 'Add this payment',
                     onPressed: _addTyped,
                   ),
@@ -115,10 +117,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       final SalePayment p = s.cart.payments[i];
                       return ListTile(
                         dense: true,
-                        leading: Icon(switch (p.method) {
-                          'mobile_money' => Icons.smartphone,
-                          'bank' => Icons.account_balance,
-                          _ => Icons.payments_outlined,
+                        leading: DuoIcon(switch (p.method) {
+                          'mobile_money' => AppIcons.smartphone,
+                          'bank' => AppIcons.accountBalance,
+                          _ => AppIcons.payments,
                         }),
                         title: Text(money.formatDouble(p.amount)),
                         subtitle: Text(switch (p.method) {
@@ -127,7 +129,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                           _ => 'Cash',
                         }),
                         trailing: IconButton(
-                          icon: const Icon(Icons.close),
+                          icon: const DuoIcon(AppIcons.close),
                           tooltip: 'Remove',
                           onPressed: () => s.cart.removePayment(i),
                         ),
@@ -150,7 +152,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: <Widget>[
-                                    const Icon(Icons.info_outline, size: 18),
+                                    const DuoIcon(AppIcons.info, size: 18),
                                     const SizedBox(width: 8),
                                     Expanded(child: Text(p)),
                                   ],
@@ -166,11 +168,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
           bottomNavigationBar: SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(12),
-              child: FilledButton.icon(
+              child: GradientButton(
                 onPressed: (_saving || problems.isNotEmpty) ? null : _complete,
                 icon: _saving
                     ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.check_circle_outline),
+                    : const DuoIcon(AppIcons.checkCircle),
                 label: Text(t.balance.isPositive && t.paid.isPositive
                     ? 'Complete, ${money.format(t.balance)} on credit'
                     : (t.balance.isPositive ? 'Complete on credit' : 'Complete sale')),

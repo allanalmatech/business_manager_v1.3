@@ -3,10 +3,12 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
+import '../../core/app_icons.dart';
 import '../../core/result.dart';
 import '../../platform/bluetooth_printer.dart';
 import '../../platform/escpos.dart';
 import '../../widgets/common.dart';
+import '../../widgets/glass.dart';
 
 /// Choosing the receipt printer. Pairing happens in the phone's own Bluetooth
 /// settings; this picks which paired printer to use and proves it works.
@@ -73,20 +75,20 @@ class _PrintersScreenState extends State<PrintersScreen> {
       appBar: AppBar(
         title: const Text('Receipt printer'),
         actions: <Widget>[
-          IconButton(onPressed: _load, icon: const Icon(Icons.refresh), tooltip: 'Look again'),
+          IconButton(onPressed: _load, icon: const DuoIcon(AppIcons.refresh), tooltip: 'Look again'),
         ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _devices.isEmpty
               ? EmptyState(
-                  icon: Icons.print_disabled_outlined,
+                  icon: AppIcons.printDisabled,
                   title: 'No printer paired',
                   message: _error ??
                       'Pair the printer in the phone\'s Bluetooth settings first, then come back and it will appear here.',
                   action: OutlinedButton.icon(
                     onPressed: _load,
-                    icon: const Icon(Icons.refresh),
+                    icon: const DuoIcon(AppIcons.refresh),
                     label: const Text('Look again'),
                   ),
                 )
@@ -106,7 +108,7 @@ class _PrintersScreenState extends State<PrintersScreen> {
                           secondary: IconButton(
                             icon: _printing
                                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                                : const Icon(Icons.print_outlined),
+                                : const DuoIcon(AppIcons.print),
                             tooltip: 'Print a test',
                             onPressed: _printing ? null : () => _test(d),
                           ),

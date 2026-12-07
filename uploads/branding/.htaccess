@@ -1,0 +1,5 @@
+# Logos only: never run anything from this folder
+<FilesMatch "\.(php|phtml|phar|pl|py|cgi|sh)$">
+  Require all denied
+</FilesMatch>
+Options -ExecCGI -Indexes

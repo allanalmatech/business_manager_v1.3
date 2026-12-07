@@ -2,7 +2,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../core/app_icons.dart';
 import '../data/local/image_cache.dart';
+import 'glass.dart';
 
 /// Shows a product photo from the phone's cache, downloading it the first time.
 /// Falls back to an icon, so a product without a picture, or a phone with no
@@ -51,14 +53,14 @@ class _ProductImageState extends State<ProductImage> {
             builder: (BuildContext context, AsyncSnapshot<File?> snap) {
               final File? file = snap.data;
               if (file == null) {
-                return Icon(Icons.inventory_2_outlined, size: widget.size * .45, color: scheme.outline);
+                return DuoIcon(AppIcons.inventory2, size: widget.size * .45, color: scheme.outline);
               }
               return Image.file(
                 file,
                 fit: BoxFit.cover,
                 gaplessPlayback: true,
                 errorBuilder: (_, __, ___) =>
-                    Icon(Icons.inventory_2_outlined, size: widget.size * .45, color: scheme.outline),
+                    DuoIcon(AppIcons.inventory2, size: widget.size * .45, color: scheme.outline),
               );
             },
           ),

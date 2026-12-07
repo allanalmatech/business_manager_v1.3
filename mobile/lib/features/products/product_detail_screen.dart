@@ -8,11 +8,13 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../app.dart';
+import '../../core/app_icons.dart';
 import '../../core/config.dart';
 import '../../core/money.dart';
 import '../../core/result.dart';
 import '../../domain/models/catalog.dart';
 import '../../widgets/common.dart';
+import '../../widgets/glass.dart';
 import '../../widgets/product_image.dart';
 
 /// One product: its photo, its prices, and what is on the shelf.
@@ -237,7 +239,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 onPressed: _busy ? null : _takePhoto,
                 icon: _busy
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.photo_camera_outlined),
+                    : const DuoIcon(AppIcons.photoCamera),
                 label: Text(_product.image == null ? 'Add a photo' : 'Replace the photo'),
               ),
             ),
@@ -293,7 +295,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             const SizedBox(height: 12),
             FilledButton.tonalIcon(
               onPressed: _adjustStock,
-              icon: const Icon(Icons.inventory_outlined),
+              icon: const DuoIcon(AppIcons.inventory),
               label: const Text('Record stock received or removed'),
             ),
           ],

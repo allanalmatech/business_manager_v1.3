@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../core/app_icons.dart';
+import '../core/theme.dart';
+import 'glass.dart';
+
 /// Small pieces used on several screens, kept here so the screens stay short.
 
 class EmptyState extends StatelessWidget {
   const EmptyState({super.key, required this.icon, required this.title, this.message, this.action});
 
-  final IconData icon;
+  final DuoIconData icon;
   final String title;
   final String? message;
   final Widget? action;
@@ -19,9 +23,19 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(icon, size: 56, color: c.outline),
-            const SizedBox(height: 12),
-            Text(title, style: Theme.of(context).textTheme.titleMedium, textAlign: TextAlign.center),
+            Container(
+              width: 92,
+              height: 92,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: c.primary.withOpacity(.08),
+                border: Border.all(color: c.primary.withOpacity(.14)),
+              ),
+              alignment: Alignment.center,
+              child: DuoIcon(icon, size: 46, gradient: true),
+            ),
+            const SizedBox(height: 16),
+            Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 19), textAlign: TextAlign.center),
             if (message != null) ...<Widget>[
               const SizedBox(height: 6),
               Text(message!, textAlign: TextAlign.center, style: TextStyle(color: c.onSurfaceVariant)),
@@ -50,7 +64,7 @@ class SectionCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             if (title != null) ...<Widget>[
-              Text(title!, style: Theme.of(context).textTheme.titleSmall),
+              Text(title!, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 17)),
               const SizedBox(height: 12),
             ],
             child,
@@ -67,7 +81,7 @@ class StatTile extends StatelessWidget {
   final String label;
   final String value;
   final String? sub;
-  final IconData? icon;
+  final DuoIconData? icon;
   final VoidCallback? onTap;
 
   @override
@@ -76,24 +90,31 @@ class StatTile extends StatelessWidget {
     return Card(
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               Row(
                 children: <Widget>[
-                  if (icon != null) ...<Widget>[Icon(icon, size: 16, color: c.primary), const SizedBox(width: 6)],
+                  if (icon != null) ...<Widget>[IconTile(icon!, size: 32), const SizedBox(width: 10)],
                   Expanded(child: Text(label, style: TextStyle(fontSize: 12, color: c.onSurfaceVariant))),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 12),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                child: Text(value,
+                    style: const TextStyle(
+                      fontFamily: AppTheme.displayFont,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -.6,
+                      fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
+                    )),
               ),
               if (sub != null) Text(sub!, style: TextStyle(fontSize: 11, color: c.onSurfaceVariant)),
             ],

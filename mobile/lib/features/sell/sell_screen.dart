@@ -4,9 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../app.dart';
+import '../../core/app_icons.dart';
 import '../../core/money.dart';
+import '../../core/theme.dart';
 import '../../domain/models/catalog.dart';
 import '../../widgets/common.dart';
+import '../../widgets/glass.dart';
 import '../../widgets/product_image.dart';
 import '../../widgets/sync_banner.dart';
 import 'cart_screen.dart';
@@ -152,11 +155,11 @@ class _SellScreenState extends State<SellScreen> {
                     textInputAction: TextInputAction.search,
                     decoration: InputDecoration(
                       hintText: 'Search name, SKU or barcode',
-                      prefixIcon: const Icon(Icons.search),
+                      prefixIcon: const DuoIcon(AppIcons.search),
                       suffixIcon: _search.text.isEmpty
                           ? null
                           : IconButton(
-                              icon: const Icon(Icons.close),
+                              icon: const DuoIcon(AppIcons.close),
                               tooltip: 'Clear',
                               onPressed: () {
                                 _search.clear();
@@ -167,15 +170,7 @@ class _SellScreenState extends State<SellScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                SizedBox(
-                  height: 52,
-                  width: 52,
-                  child: FilledButton(
-                    onPressed: _scan,
-                    style: FilledButton.styleFrom(padding: EdgeInsets.zero),
-                    child: const Icon(Icons.qr_code_scanner),
-                  ),
-                ),
+                GradientIconButton(onPressed: _scan, icon: AppIcons.qrCodeScanner, size: 54, tooltip: 'Scan a barcode'),
               ],
             ),
           ),
@@ -184,7 +179,7 @@ class _SellScreenState extends State<SellScreen> {
                 ? const Center(child: CircularProgressIndicator())
                 : _results.isEmpty
                     ? EmptyState(
-                        icon: _search.text.isEmpty ? Icons.inventory_2_outlined : Icons.search_off,
+                        icon: _search.text.isEmpty ? AppIcons.inventory2 : AppIcons.searchOff,
                         title: _search.text.isEmpty ? 'No products yet' : 'Nothing matches "${_search.text}"',
                         message: _search.text.isEmpty
                             ? 'Products appear here once the phone has synced with the office.'
@@ -216,30 +211,73 @@ class _SellScreenState extends State<SellScreen> {
         builder: (BuildContext context, _) {
           if (s.cart.isEmpty) return const SizedBox.shrink();
           final ColorScheme c = Theme.of(context).colorScheme;
-          return Material(
-            color: c.primary,
-            child: InkWell(
-              onTap: _openCart,
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  child: Row(
+          return SafeArea(
+            top: false,
+            minimum: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: AppGradients.of(context),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.white.withOpacity(.18)),
+                boxShadow: <BoxShadow>[
+                  BoxShadow(color: c.primary.withOpacity(.4), blurRadius: 26, offset: const Offset(0, 12), spreadRadius: -10),
+                ],
+              ),
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: _openCart,
+                  borderRadius: BorderRadius.circular(20),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+                    child: Row(
                     children: <Widget>[
+                      Container(
+                        width: 36,
+                        height: 36,
+                        margin: const EdgeInsets.only(right: 12),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(.2),
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: Text('${s.cart.itemCount}',
+                            style: TextStyle(color: c.onPrimary, fontWeight: FontWeight.w800, fontSize: 15)),
+                      ),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
-                          Text('${s.cart.itemCount} item(s)',
+                          Text('Current sale',
                               style: TextStyle(color: c.onPrimary.withOpacity(.85), fontSize: 12)),
                           Text(money.format(s.cart.totals().total),
-                              style: TextStyle(color: c.onPrimary, fontSize: 20, fontWeight: FontWeight.w700)),
+                              style: TextStyle(
+                                color: c.onPrimary,
+                                fontFamily: AppTheme.displayFont,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -.4,
+                              )),
                         ],
                       ),
                       const Spacer(),
-                      Text('View basket', style: TextStyle(color: c.onPrimary, fontWeight: FontWeight.w600)),
-                      Icon(Icons.chevron_right, color: c.onPrimary),
+                      Container(
+                        height: 44,
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(.2),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            Text('View basket', style: TextStyle(color: c.onPrimary, fontWeight: FontWeight.w700)),
+                            const SizedBox(width: 4),
+                            DuoIcon(AppIcons.chevronRight, color: c.onPrimary, size: 18),
+                          ],
+                        ),
+                      ),
                     ],
+                  ),
                   ),
                 ),
               ),
@@ -267,13 +305,13 @@ class _ProductTile extends StatelessWidget {
     return Card(
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         child: Padding(
           padding: const EdgeInsets.all(8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Center(child: ProductImage(cache: s.images, image: product.image, size: 92, radius: 12)),
+              Center(child: ProductImage(cache: s.images, image: product.image, size: 96, radius: 14)),
               const SizedBox(height: 8),
               Text(
                 product.name,
@@ -282,8 +320,17 @@ class _ProductTile extends StatelessWidget {
                 style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, height: 1.2),
               ),
               const Spacer(),
-              Text(money.formatDouble(product.priceFor(s.cart.wholesale)),
-                  style: TextStyle(color: c.primary, fontWeight: FontWeight.w700, fontSize: 15)),
+              ShaderMask(
+                blendMode: BlendMode.srcIn,
+                shaderCallback: (Rect r) => AppGradients.of(context).createShader(r),
+                child: Text(money.formatDouble(product.priceFor(s.cart.wholesale)),
+                    style: const TextStyle(
+                      fontFamily: AppTheme.displayFont,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                      letterSpacing: -.3,
+                    )),
+              ),
               Text(
                 out ? 'None in stock' : '${formatQty(product.qty)} in stock',
                 style: TextStyle(fontSize: 11, color: out ? c.error : c.onSurfaceVariant),

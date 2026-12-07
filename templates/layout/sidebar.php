@@ -7,6 +7,7 @@ $BASE_URL = $GLOBALS['BASE_URL'] ?? '';
 if (!function_exists('has_permission')) {
     require_once dirname(__DIR__, 2) . '/includes/rbac.php';
 }
+require_once dirname(__DIR__, 2) . '/includes/branding.php';
 
 $reports = [
     ['Sales', '/modules/reports/sales.php', 'reports.sales.view'],
@@ -124,12 +125,15 @@ $exists = static function (string $href) use ($projectRoot): bool { return is_fi
 $e = static function (string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8'); };
 ?>
 <aside class="app-sidebar" id="appSidebar" aria-label="Main menu">
-  <div class="sb-brand">
-    <span class="sb-brand-mark" aria-hidden="true"><i class="bi bi-briefcase-fill"></i></span>
-    <span class="sb-brand-text">
-      <span class="sb-brand-name">Business</span>
-      <span class="sb-brand-sub">Manager</span>
-    </span>
+  <?php $sbLogo = brand_logo_url($BASE_URL); ?>
+  <div class="sb-head">
+    <a class="sb-brand" href="<?= $e($BASE_URL) ?>/index.php" title="<?= $e(brand_name()) ?>">
+      <span class="sb-brand-mark<?= $sbLogo ? ' has-logo' : '' ?>" aria-hidden="true"><?php if ($sbLogo): ?><img src="<?= $e($sbLogo) ?>" alt=""><?php else: ?><i class="bi bi-briefcase-fill"></i><?php endif; ?></span>
+      <span class="sb-brand-text">
+        <span class="sb-brand-name"><?= $e(brand_name()) ?></span>
+        <?php if (brand_tagline() !== ''): ?><span class="sb-brand-sub"><?= $e(brand_tagline()) ?></span><?php endif; ?>
+      </span>
+    </a>
     <button class="sb-close d-lg-none" type="button" id="btnSidebarClose" aria-label="Close menu"><i class="bi bi-x-lg"></i></button>
   </div>
 
@@ -168,6 +172,10 @@ $e = static function (string $s): string { return htmlspecialchars($s, ENT_QUOTE
   </nav>
 
   <div class="sb-foot">
+    <?php $aboutActive = ($scriptPath === '/modules/about.php'); ?>
+    <a class="sb-link<?= $aboutActive ? ' active' : '' ?>"<?= $aboutActive ? ' aria-current="page"' : '' ?> href="<?= $e($BASE_URL) ?>/modules/about.php" title="About">
+      <i class="bi bi-info-circle sb-ico" aria-hidden="true"></i><span class="sb-label">About</span>
+    </a>
     <a class="sb-link" href="<?= $e($BASE_URL) ?>/logout.php" title="Sign out">
       <i class="bi bi-box-arrow-right sb-ico" aria-hidden="true"></i><span class="sb-label">Sign out</span>
     </a>

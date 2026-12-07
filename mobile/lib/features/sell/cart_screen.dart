@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
+import '../../core/app_icons.dart';
 import '../../core/money.dart';
 import '../../domain/models/catalog.dart';
 import '../../domain/models/sale.dart';
 import '../../widgets/common.dart';
+import '../../widgets/glass.dart';
 import 'payment_screen.dart';
 
 /// The basket: change quantities and prices, pick a customer, then take payment.
@@ -45,7 +47,7 @@ class _CartScreenState extends State<CartScreen> {
                 ),
               IconButton(
                 tooltip: 'Empty the basket',
-                icon: const Icon(Icons.delete_outline),
+                icon: const DuoIcon(AppIcons.delete),
                 onPressed: () async {
                   if (await confirm(context, 'Empty the basket?', 'Everything in it will be removed.',
                       yes: 'Empty', danger: true)) {
@@ -77,10 +79,10 @@ class _CartScreenState extends State<CartScreen> {
               const SizedBox(height: 8),
               Card(
                 child: ListTile(
-                  leading: const Icon(Icons.person_outline),
+                  leading: const DuoIcon(AppIcons.person),
                   title: Text(s.cart.customer?.name ?? 'Walk-in customer'),
                   subtitle: Text(s.cart.customer?.phone ?? 'Tap to choose or add a customer'),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const DuoIcon(AppIcons.chevronRight),
                   onTap: () => _pickCustomer(s),
                 ),
               ),
@@ -110,13 +112,13 @@ class _CartScreenState extends State<CartScreen> {
           bottomNavigationBar: SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(12),
-              child: FilledButton.icon(
+              child: GradientButton(
                 onPressed: s.cart.isEmpty
                     ? null
                     : () => Navigator.of(context).push(MaterialPageRoute<void>(
                           builder: (_) => PaymentScreen(locationId: widget.locationId),
                         )),
-                icon: const Icon(Icons.payments_outlined),
+                icon: const DuoIcon(AppIcons.payments),
                 label: Text('Take payment  ${money.format(t.total)}'),
               ),
             ),
@@ -195,7 +197,7 @@ class _LineCard extends StatelessWidget {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
         decoration: BoxDecoration(color: c.errorContainer, borderRadius: BorderRadius.circular(16)),
-        child: Icon(Icons.delete_outline, color: c.onErrorContainer),
+        child: DuoIcon(AppIcons.delete, color: c.onErrorContainer),
       ),
       onDismissed: (_) => onRemove(),
       child: Card(
@@ -229,7 +231,7 @@ class _LineCard extends StatelessWidget {
               const SizedBox(height: 6),
               Row(
                 children: <Widget>[
-                  _StepButton(icon: Icons.remove, onTap: () => onQty(line.qty - 1)),
+                  _StepButton(icon: AppIcons.remove, onTap: () => onQty(line.qty - 1)),
                   InkWell(
                     onTap: () => _editNumber(context, 'Quantity', line.qty, onQty, allowFractions: line.allowsFractions),
                     child: Container(
@@ -240,12 +242,12 @@ class _LineCard extends StatelessWidget {
                           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                     ),
                   ),
-                  _StepButton(icon: Icons.add, onTap: () => onQty(line.qty + 1)),
+                  _StepButton(icon: AppIcons.add, onTap: () => onQty(line.qty + 1)),
                   const Spacer(),
                   if (canDiscount)
                     TextButton.icon(
                       onPressed: () => _editNumber(context, 'Discount on this line', line.discount, onDiscount),
-                      icon: const Icon(Icons.local_offer_outlined, size: 16),
+                      icon: const DuoIcon(AppIcons.localOffer, size: 16),
                       label: Text(line.discount > 0 ? money.formatDouble(line.discount) : 'Discount'),
                     ),
                 ],
@@ -288,7 +290,7 @@ class _LineCard extends StatelessWidget {
 class _StepButton extends StatelessWidget {
   const _StepButton({required this.icon, required this.onTap});
 
-  final IconData icon;
+  final DuoIconData icon;
   final VoidCallback onTap;
 
   @override
@@ -303,7 +305,7 @@ class _StepButton extends StatelessWidget {
           border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Icon(icon, size: 20),
+        child: DuoIcon(icon, size: 20),
       ),
     );
   }
@@ -383,11 +385,11 @@ class _CustomerPickerState extends State<_CustomerPicker> {
               child: TextField(
                 controller: _query,
                 onChanged: (_) => _search(),
-                decoration: const InputDecoration(hintText: 'Search customers', prefixIcon: Icon(Icons.search)),
+                decoration: const InputDecoration(hintText: 'Search customers', prefixIcon: DuoIcon(AppIcons.search)),
               ),
             ),
             ListTile(
-              leading: const Icon(Icons.person_off_outlined),
+              leading: const DuoIcon(AppIcons.personOff),
               title: const Text('Walk-in customer'),
               onTap: () => Navigator.pop(context, null),
             ),
@@ -396,7 +398,7 @@ class _CustomerPickerState extends State<_CustomerPicker> {
               child: ListView.builder(
                 itemCount: _found.length,
                 itemBuilder: (BuildContext context, int i) => ListTile(
-                  leading: const Icon(Icons.person_outline),
+                  leading: const DuoIcon(AppIcons.person),
                   title: Text(_found[i].name),
                   subtitle: _found[i].phone == null ? null : Text(_found[i].phone!),
                   onTap: () => Navigator.pop(context, _found[i]),
@@ -408,7 +410,7 @@ class _CustomerPickerState extends State<_CustomerPicker> {
                 padding: const EdgeInsets.all(12),
                 child: OutlinedButton.icon(
                   onPressed: _addNew,
-                  icon: const Icon(Icons.person_add_alt),
+                  icon: const DuoIcon(AppIcons.personAddAlt),
                   label: const Text('Add a new customer'),
                 ),
               ),

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../core/app_icons.dart';
+import '../../widgets/glass.dart';
+
 /// Reads a barcode with the camera and returns the digits.
 /// Only the first read is used, so a code in view is not added five times.
 class ScannerScreen extends StatefulWidget {
@@ -54,12 +57,12 @@ class _ScannerScreenState extends State<ScannerScreen> {
           IconButton(
             tooltip: 'Torch',
             onPressed: () => _controller.toggleTorch(),
-            icon: const Icon(Icons.flashlight_on_outlined),
+            icon: const DuoIcon(AppIcons.flashlightOn),
           ),
           IconButton(
             tooltip: 'Switch camera',
             onPressed: () => _controller.switchCamera(),
-            icon: const Icon(Icons.cameraswitch_outlined),
+            icon: const DuoIcon(AppIcons.cameraswitch),
           ),
         ],
       ),
@@ -75,7 +78,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    const Icon(Icons.no_photography_outlined, size: 48),
+                    const DuoIcon(AppIcons.noPhotography, size: 48),
                     const SizedBox(height: 12),
                     const Text('The camera is not available.', textAlign: TextAlign.center),
                     const SizedBox(height: 6),

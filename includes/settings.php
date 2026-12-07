@@ -73,6 +73,10 @@ function setting_save(mysqli $db, string $key, string $value): ?string
         case 'password':
             if ($value === '') return null; // blank keeps what is stored
             break;
+        case 'logo':
+            // Only a file the upload endpoint stored may be referenced
+            if ($value !== '' && !preg_match('~^uploads/branding/[A-Za-z0-9_.-]{1,80}$~', $value)) return 'Upload the logo with the Upload button.';
+            break;
         default:
             $max = (int)($f['max'] ?? 500);
             if (mb_strlen($value) > $max) return "Keep this under $max characters.";

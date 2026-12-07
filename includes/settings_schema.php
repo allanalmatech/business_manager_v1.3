@@ -1,12 +1,14 @@
 <?php
 // includes/settings_schema.php
 // Every setting the app understands: where it appears, how it is edited, and its default.
-// Field types: text, textarea, number, switch, select, password, theme.
+// Field types: text, textarea, number, switch, select, password, theme, logo (uploaded through api/settings/logo.php).
 // Adding a setting here is all it takes to show it on the Settings page.
 
 return [
     'business' => ['label' => 'Business', 'icon' => 'bi-shop', 'intro' => 'Shown on receipts, invoices and emails.', 'fields' => [
-        'business_name'    => ['label' => 'Business name', 'type' => 'text', 'default' => 'Business Manager'],
+        'business_name'    => ['label' => 'Business name', 'type' => 'text', 'default' => 'Business Manager', 'help' => 'Also shown at the top of the menu and on the sign-in page.'],
+        'business_logo'    => ['label' => 'Logo', 'type' => 'logo', 'default' => '', 'help' => 'Square PNG, JPG or WebP, up to 2 MB. Shown at the top of the menu and on the sign-in page.'],
+        'brand_tagline'    => ['label' => 'Line under the name', 'type' => 'text', 'default' => 'Business Manager', 'max' => 40, 'help' => 'The small line under your name in the menu.'],
         'business_address' => ['label' => 'Address', 'type' => 'textarea', 'default' => ''],
         'business_phone'   => ['label' => 'Phone', 'type' => 'text', 'default' => ''],
         'business_email'   => ['label' => 'Email', 'type' => 'text', 'default' => '', 'help' => 'Also used as the "from" address for emails.'],

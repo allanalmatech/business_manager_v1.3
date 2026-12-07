@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
+import '../../core/app_icons.dart';
 import '../../core/config.dart';
 import '../../core/result.dart';
 import '../../data/repositories/sync_repository.dart';
 import '../../domain/models/catalog.dart';
 import '../../widgets/common.dart';
+import '../../widgets/glass.dart';
 import 'printers_screen.dart';
 
 /// Account, printer, sync and storage. Everything a cashier might need to
@@ -86,16 +88,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const _Heading('Office'),
               ListTile(
-                leading: const Icon(Icons.sync),
+                leading: const DuoIcon(AppIcons.sync),
                 title: const Text('Sync now'),
                 subtitle: Text(_syncLine(status)),
                 trailing: status.state == SyncState.syncing
                     ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.chevron_right),
+                    : const DuoIcon(AppIcons.chevronRight),
                 onTap: () => s.sync.syncNow(force: true),
               ),
               ListTile(
-                leading: const Icon(Icons.cloud_sync_outlined),
+                leading: const DuoIcon(AppIcons.cloudSync),
                 title: const Text('Download everything again'),
                 subtitle: const Text('Use if prices or stock look wrong on this phone'),
                 onTap: () async {
@@ -112,10 +114,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const _Heading('Printing'),
               ListTile(
-                leading: const Icon(Icons.print_outlined),
+                leading: const DuoIcon(AppIcons.print),
                 title: const Text('Receipt printer'),
                 subtitle: Text(_printerName),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const DuoIcon(AppIcons.chevronRight),
                 onTap: () async {
                   await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PrintersScreen()));
                   await _load();
@@ -123,12 +125,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const _Heading('This phone'),
               ListTile(
-                leading: const Icon(Icons.inventory_2_outlined),
+                leading: const DuoIcon(AppIcons.inventory2),
                 title: const Text('Products stored'),
                 trailing: Text('$_products'),
               ),
               ListTile(
-                leading: const Icon(Icons.photo_library_outlined),
+                leading: const DuoIcon(AppIcons.photoLibrary),
                 title: const Text('Product photos kept'),
                 subtitle: Text('${_mb(_cacheBytes)} of ${_mb(AppConfig.imageCacheBudgetBytes)} — '
                     'the least used are removed automatically'),
@@ -142,19 +144,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
               ListTile(
-                leading: const Icon(Icons.dns_outlined),
+                leading: const DuoIcon(AppIcons.dns),
                 title: const Text('Shop server'),
                 subtitle: Text(AppConfig.baseUrl),
               ),
               const Divider(),
               ListTile(
-                leading: Icon(Icons.logout, color: Theme.of(context).colorScheme.error),
+                leading: DuoIcon(AppIcons.logout, color: Theme.of(context).colorScheme.error),
                 title: Text('Sign out', style: TextStyle(color: Theme.of(context).colorScheme.error)),
                 subtitle: status.pending > 0
                     ? Text('${status.pending} item(s) still to send')
                     : const Text('Sales already sent stay at the office'),
                 onTap: _signOut,
               ),
+              const _Heading('About'),
+              const _DeveloperCredit(),
               const SizedBox(height: 24),
             ],
           );
@@ -194,4 +198,44 @@ class _Heading extends StatelessWidget {
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             )),
       );
+}
+
+/// Who built the app, and how to reach them. Text only: the app carries no
+/// browser or launcher package, so the details are written out to be copied.
+class _DeveloperCredit extends StatelessWidget {
+  const _DeveloperCredit();
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme c = Theme.of(context).colorScheme;
+    TextStyle label() => TextStyle(fontSize: 12, color: c.onSurfaceVariant);
+    Widget line(String name, String value) => Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(
+            children: <Widget>[
+              SizedBox(width: 86, child: Text(name, style: label())),
+              Expanded(child: SelectableText(value, style: const TextStyle(fontWeight: FontWeight.w600))),
+            ],
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: GlassPanel(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text('Developed by', style: label()),
+            const SizedBox(height: 2),
+            Text('Alma Tech Labs Inc.', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 19)),
+            const SizedBox(height: 6),
+            line('Website', 'almatechconsults.com'),
+            line('WhatsApp', '+256 700 868 939'),
+            line('Telephone', '0783 016 411'),
+            line('Socials', '@almatechuganda'),
+          ],
+        ),
+      ),
+    );
+  }
 }

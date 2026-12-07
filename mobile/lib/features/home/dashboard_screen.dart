@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
+import '../../core/app_icons.dart';
 import '../../core/money.dart';
 import '../../data/local/dao.dart';
 import '../../domain/models/catalog.dart';
 import '../../widgets/common.dart';
+import '../../widgets/glass.dart';
 import '../../widgets/sync_banner.dart';
 
 /// What happened today, from this phone's own records, so it is right even
@@ -58,7 +60,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         actions: <Widget>[
           IconButton(
             tooltip: 'Sync now',
-            icon: const Icon(Icons.sync),
+            icon: const DuoIcon(AppIcons.sync),
             onPressed: () async {
               await s.sync.syncNow(force: true);
               await _load();
@@ -95,25 +97,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         label: 'Sales today',
                         value: money.formatDouble(t?.total ?? 0),
                         sub: '${t?.count ?? 0} sale(s)',
-                        icon: Icons.receipt_long_outlined,
+                        icon: AppIcons.receiptLong,
                       ),
                       StatTile(
                         label: 'Taken',
                         value: money.formatDouble(t?.paid ?? 0),
                         sub: 'Payments received',
-                        icon: Icons.payments_outlined,
+                        icon: AppIcons.payments,
                       ),
                       StatTile(
                         label: 'On credit',
                         value: money.formatDouble(t?.balance ?? 0),
                         sub: 'Still owed',
-                        icon: Icons.schedule,
+                        icon: AppIcons.schedule,
                       ),
                       StatTile(
                         label: 'Waiting to send',
                         value: '${t?.unsent ?? 0}',
                         sub: (t?.unsent ?? 0) == 0 ? 'All sent' : 'Tap to send now',
-                        icon: Icons.cloud_upload_outlined,
+                        icon: AppIcons.cloudUpload,
                         onTap: () => s.sync.syncNow(force: true),
                       ),
                     ],
@@ -128,7 +130,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             .take(8)
                             .map((Product p) => ListTile(
                                   dense: true,
-                                  leading: const Icon(Icons.warning_amber_outlined),
+                                  leading: const DuoIcon(AppIcons.warningAmber),
                                   title: Text(p.name),
                                   trailing: Text('${formatQty(p.qty)} left',
                                       style: TextStyle(color: Theme.of(context).colorScheme.error)),

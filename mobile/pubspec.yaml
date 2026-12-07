@@ -25,3 +25,28 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # Bundled so the app looks the same offline. Latin subsets, about 300 KB in all.
+  # Icons are two tiny Phosphor subsets (tools/build_app_icons.py), not a package.
+  fonts:
+    - family: Onest
+      fonts:
+        - asset: assets/fonts/Onest_400Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Onest_500Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Onest_600SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Onest_700Bold.ttf
+          weight: 700
+    - family: BricolageGrotesque
+      fonts:
+        - asset: assets/fonts/BricolageGrotesque_700Bold.ttf
+          weight: 700
+        - asset: assets/fonts/BricolageGrotesque_800ExtraBold.ttf
+          weight: 800
+    - family: PhosphorDuotone
+      fonts:
+        - asset: assets/fonts/PhosphorDuotone.ttf
+    - family: PhosphorBold
+      fonts:
+        - asset: assets/fonts/PhosphorBold.ttf

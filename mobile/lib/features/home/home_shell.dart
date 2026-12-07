@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
+import '../../core/app_icons.dart';
+import '../../core/theme.dart';
 import '../../domain/models/catalog.dart';
+import '../../widgets/glass.dart';
 import '../products/products_screen.dart';
 import '../sales/sales_screen.dart';
 import '../sell/sell_screen.dart';
@@ -27,27 +30,32 @@ class _HomeShellState extends State<HomeShell> {
     final bool canSell = session.can('pos.create');
 
     final List<_Tab> tabs = <_Tab>[
-      if (canSell) _Tab('Sell', Icons.point_of_sale_outlined, Icons.point_of_sale, const SellScreen()),
-      _Tab('Today', Icons.insights_outlined, Icons.insights, const DashboardScreen()),
-      _Tab('Products', Icons.inventory_2_outlined, Icons.inventory_2, const ProductsScreen()),
-      _Tab('Sales', Icons.receipt_long_outlined, Icons.receipt_long, const SalesScreen()),
-      _Tab('More', Icons.more_horiz_outlined, Icons.more_horiz, const SettingsScreen()),
+      if (canSell) _Tab('Sell', AppIcons.pointOfSale, AppIcons.pointOfSale, const SellScreen()),
+      _Tab('Today', AppIcons.insights, AppIcons.insights, const DashboardScreen()),
+      _Tab('Products', AppIcons.inventory2, AppIcons.inventory2, const ProductsScreen()),
+      _Tab('Sales', AppIcons.receiptLong, AppIcons.receiptLong, const SalesScreen()),
+      _Tab('More', AppIcons.moreHoriz, AppIcons.moreHoriz, const SettingsScreen()),
     ];
     final int index = _index.clamp(0, tabs.length - 1);
 
     return Scaffold(
       // Keeps each tab's scroll position and the basket as you move about
       body: IndexedStack(index: index, children: tabs.map((_Tab t) => t.screen).toList()),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: index,
-        onDestinationSelected: (int i) => setState(() => _index = i),
-        destinations: tabs
-            .map((_Tab t) => NavigationDestination(
-                  icon: Icon(t.icon),
-                  selectedIcon: Icon(t.activeIcon),
-                  label: t.label,
-                ))
-            .toList(),
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: Glass.line(Theme.of(context).brightness))),
+        ),
+        child: NavigationBar(
+          selectedIndex: index,
+          onDestinationSelected: (int i) => setState(() => _index = i),
+          destinations: tabs
+              .map((_Tab t) => NavigationDestination(
+                    icon: DuoIcon(t.icon),
+                    selectedIcon: DuoIcon(t.activeIcon, gradient: true),
+                    label: t.label,
+                  ))
+              .toList(),
+        ),
       ),
     );
   }
@@ -57,7 +65,7 @@ class _Tab {
   const _Tab(this.label, this.icon, this.activeIcon, this.screen);
 
   final String label;
-  final IconData icon;
-  final IconData activeIcon;
+  final DuoIconData icon;
+  final DuoIconData activeIcon;
   final Widget screen;
 }

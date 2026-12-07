@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../core/app_icons.dart';
 import '../data/repositories/sync_repository.dart';
+import 'glass.dart';
 
 /// A single honest line about whether the phone and the office agree.
 /// It is always visible rather than hidden in a menu, because a cashier who
@@ -24,52 +26,60 @@ class SyncBanner extends StatelessWidget {
 
         late final Color bg;
         late final Color fg;
-        late final IconData icon;
+        late final DuoIconData icon;
         late final String text;
 
         if (s.rejected > 0) {
           bg = c.errorContainer;
           fg = c.onErrorContainer;
-          icon = Icons.report_problem_outlined;
+          icon = AppIcons.reportProblem;
           text = '${s.rejected} item(s) the office would not accept. Tap to review.';
         } else if (s.state == SyncState.syncing) {
           bg = c.secondaryContainer;
           fg = c.onSecondaryContainer;
-          icon = Icons.sync;
+          icon = AppIcons.sync;
           text = 'Sending to the office…';
         } else if (s.state == SyncState.offline) {
           bg = c.tertiaryContainer;
           fg = c.onTertiaryContainer;
-          icon = Icons.cloud_off_outlined;
+          icon = AppIcons.cloudOff;
           text = s.pending > 0
               ? 'No connection. ${s.pending} item(s) waiting — keep selling.'
               : 'No connection. You can keep selling.';
         } else if (s.state == SyncState.failed) {
           bg = c.errorContainer;
           fg = c.onErrorContainer;
-          icon = Icons.error_outline;
+          icon = AppIcons.error;
           text = s.message ?? 'Could not reach the office.';
         } else {
           bg = c.secondaryContainer;
           fg = c.onSecondaryContainer;
-          icon = Icons.schedule;
+          icon = AppIcons.schedule;
           text = '${s.pending} item(s) waiting to be sent.';
         }
 
-        return Material(
-          color: bg,
-          child: InkWell(
-            onTap: onTap ?? () => sync.syncNow(force: true),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: Row(
-                children: <Widget>[
-                  Icon(icon, size: 18, color: fg),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(text, style: TextStyle(color: fg, fontSize: 13))),
-                  if (s.state != SyncState.syncing)
-                    Text('Retry', style: TextStyle(color: fg, fontWeight: FontWeight.w600, fontSize: 13)),
-                ],
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+          child: Material(
+            color: bg,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: fg.withOpacity(.14)),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap ?? () => sync.syncNow(force: true),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                child: Row(
+                  children: <Widget>[
+                    DuoIcon(icon, size: 18, color: fg),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(text, style: TextStyle(color: fg, fontSize: 13))),
+                    if (s.state != SyncState.syncing)
+                      Text('Retry', style: TextStyle(color: fg, fontWeight: FontWeight.w700, fontSize: 13)),
+                  ],
+                ),
               ),
             ),
           ),

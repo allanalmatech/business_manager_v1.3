@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
+import '../../core/app_icons.dart';
 import '../../core/money.dart';
 import '../../domain/models/catalog.dart';
 import '../../domain/models/sale.dart';
 import '../../widgets/common.dart';
+import '../../widgets/glass.dart';
 import '../../widgets/sync_banner.dart';
 import '../sell/receipt_screen.dart';
 
@@ -53,7 +55,7 @@ class _SalesScreenState extends State<SalesScreen> {
                 ? const Center(child: CircularProgressIndicator())
                 : _sales.isEmpty
                     ? const EmptyState(
-                        icon: Icons.receipt_long_outlined,
+                        icon: AppIcons.receiptLong,
                         title: 'No sales yet',
                         message: 'Sales you make on this phone show here, whether or not they have reached the office.',
                       )
@@ -115,11 +117,11 @@ class _StatusDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme c = Theme.of(context).colorScheme;
-    final (IconData icon, Color colour, String tip) = switch (status) {
-      SyncStatus.synced => (Icons.cloud_done_outlined, c.primary, 'Recorded at the office'),
-      SyncStatus.rejected => (Icons.error_outline, c.error, 'The office would not accept this'),
-      SyncStatus.pending => (Icons.schedule, c.outline, 'Waiting to be sent'),
+    final (DuoIconData icon, Color colour, String tip) = switch (status) {
+      SyncStatus.synced => (AppIcons.cloudDone, c.primary, 'Recorded at the office'),
+      SyncStatus.rejected => (AppIcons.error, c.error, 'The office would not accept this'),
+      SyncStatus.pending => (AppIcons.schedule, c.outline, 'Waiting to be sent'),
     };
-    return Tooltip(message: tip, child: Icon(icon, color: colour));
+    return Tooltip(message: tip, child: DuoIcon(icon, color: colour));
   }
 }

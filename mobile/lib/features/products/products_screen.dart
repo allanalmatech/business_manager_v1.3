@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
+import '../../core/app_icons.dart';
 import '../../core/money.dart';
 import '../../domain/models/catalog.dart';
 import '../../widgets/common.dart';
+import '../../widgets/glass.dart';
 import '../../widgets/product_image.dart';
 import '../sell/scanner_screen.dart';
 import 'product_detail_screen.dart';
@@ -85,7 +87,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
       appBar: AppBar(
         title: const Text('Products'),
         actions: <Widget>[
-          IconButton(onPressed: _scan, icon: const Icon(Icons.qr_code_scanner), tooltip: 'Scan a barcode'),
+          IconButton(onPressed: _scan, icon: const DuoIcon(AppIcons.qrCodeScanner), tooltip: 'Scan a barcode'),
         ],
       ),
       body: Column(
@@ -100,7 +102,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
               },
               decoration: const InputDecoration(
                 hintText: 'Search name, SKU or barcode',
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: DuoIcon(AppIcons.search),
               ),
             ),
           ),
@@ -109,7 +111,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                 ? const Center(child: CircularProgressIndicator())
                 : _items.isEmpty
                     ? const EmptyState(
-                        icon: Icons.inventory_2_outlined,
+                        icon: AppIcons.inventory2,
                         title: 'Nothing found',
                         message: 'Products arrive on the phone when it syncs with the office.',
                       )

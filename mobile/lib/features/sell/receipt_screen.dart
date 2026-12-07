@@ -3,12 +3,14 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../../app.dart';
+import '../../core/app_icons.dart';
 import '../../core/money.dart';
 import '../../core/result.dart';
 import '../../domain/models/catalog.dart';
 import '../../domain/models/sale.dart';
 import '../../domain/services/receipt_builder.dart';
 import '../../widgets/common.dart';
+import '../../widgets/glass.dart';
 import '../settings/printers_screen.dart';
 
 /// Shown the moment a sale is done: the change to give, and the receipt.
@@ -74,7 +76,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
           if (!widget.standalone)
             Column(
               children: <Widget>[
-                Icon(Icons.check_circle, size: 64, color: c.primary),
+                const DuoIcon(AppIcons.checkCircle, size: 72, gradient: true),
                 const SizedBox(height: 8),
                 Text(money.formatDouble(sale.total),
                     style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
@@ -100,7 +102,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
             Card(
               color: c.errorContainer,
               child: ListTile(
-                leading: Icon(Icons.schedule, color: c.onErrorContainer),
+                leading: DuoIcon(AppIcons.schedule, color: c.onErrorContainer),
                 title: Text('${money.formatDouble(sale.balance)} on credit',
                     style: TextStyle(color: c.onErrorContainer, fontWeight: FontWeight.w600)),
                 subtitle: Text(sale.customerName ?? 'No customer recorded',
@@ -148,7 +150,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
                   onPressed: _printing ? null : () => _print(openDrawer: true),
                   icon: _printing
                       ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Icon(Icons.print_outlined),
+                      : const DuoIcon(AppIcons.print),
                   label: const Text('Print'),
                 ),
               ),
@@ -156,7 +158,7 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: _printing ? null : () => _print(copyLabel: 'Customer copy'),
-                  icon: const Icon(Icons.copy_all_outlined),
+                  icon: const DuoIcon(AppIcons.copyAll),
                   label: const Text('Copy'),
                 ),
               ),
@@ -169,9 +171,9 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
           : SafeArea(
               child: Padding(
                 padding: const EdgeInsets.all(12),
-                child: FilledButton.icon(
+                child: GradientButton(
                   onPressed: () => Navigator.of(context).popUntil((Route<void> r) => r.isFirst),
-                  icon: const Icon(Icons.add_shopping_cart),
+                  icon: const DuoIcon(AppIcons.addShoppingCart),
                   label: const Text('Next sale'),
                 ),
               ),
@@ -188,14 +190,14 @@ class _SyncNote extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme c = Theme.of(context).colorScheme;
-    final (IconData icon, String text, Color colour) = switch (sale.syncStatus) {
-      SyncStatus.synced => (Icons.cloud_done_outlined, 'Recorded at the office as ${sale.serverDocNo ?? ''}.', c.primary),
-      SyncStatus.rejected => (Icons.error_outline, sale.error ?? 'The office would not accept this sale.', c.error),
-      SyncStatus.pending => (Icons.schedule, 'Saved on this phone. It will reach the office when there is a connection.', c.onSurfaceVariant),
+    final (DuoIconData icon, String text, Color colour) = switch (sale.syncStatus) {
+      SyncStatus.synced => (AppIcons.cloudDone, 'Recorded at the office as ${sale.serverDocNo ?? ''}.', c.primary),
+      SyncStatus.rejected => (AppIcons.error, sale.error ?? 'The office would not accept this sale.', c.error),
+      SyncStatus.pending => (AppIcons.schedule, 'Saved on this phone. It will reach the office when there is a connection.', c.onSurfaceVariant),
     };
     return Row(
       children: <Widget>[
-        Icon(icon, size: 18, color: colour),
+        DuoIcon(icon, size: 18, color: colour),
         const SizedBox(width: 8),
         Expanded(child: Text(text, style: TextStyle(fontSize: 12, color: colour))),
       ],

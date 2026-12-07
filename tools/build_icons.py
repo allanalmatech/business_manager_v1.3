@@ -65,6 +65,7 @@ MAP = {
     "arrow-left-circle": "arrow-circle-left", "arrow-right-circle": "arrow-circle-right", "box-arrow-up-right": "arrow-square-out",
     "file-earmark-pdf": "file-pdf", "file-earmark-excel": "file-xls", "file-earmark-spreadsheet": "file-xls", "file-earmark-arrow-down": "file-arrow-down",
     "envelope-paper": "envelope-open", "person-plus": "user-plus", "building-gear": "buildings", "speedometer": "gauge",
+    "facebook": "facebook-logo", "instagram": "instagram-logo", "twitter-x": "x-logo", "tiktok": "tiktok-logo", "globe2": "globe-simple",
 }
 
 # Small glyphs (chevrons, ticks, crosses, arrows) read better as one clean bold
