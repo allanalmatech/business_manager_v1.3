@@ -447,6 +447,17 @@ body .pos-left, body .pos-right {
 }
 [data-bs-theme="dark"] body .pos-left, [data-bs-theme="dark"] body .pos-right { border-color: rgba(255, 255, 255, .07); }
 body .pos-right { top: calc(var(--bm-topbar-h) + var(--bm-gap) * 2); }
+/* The cart panel stays in view and scrolls inside itself when the sale gets long */
+@media (min-width: 992.02px) {
+  body .pos-right {
+    max-height: calc(100vh - var(--bm-topbar-h) - var(--bm-gap) * 3);
+    max-height: calc(100dvh - var(--bm-topbar-h) - var(--bm-gap) * 3);
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable;
+  }
+  body .pos-right .pos-cart-head { position: sticky; top: 0; z-index: 3; background: var(--bm-glass-menu); }
+  html body.pos-fullscreen .pos-right { max-height: 100vh; max-height: 100dvh; }
+}
+body .pos-cart-list { max-height: none; overflow: visible; }
 body .pos-topbar, body .pos-cart-head { background: transparent; border-bottom-color: var(--bm-line); }
 body .pos-topbar { padding: 14px; }
 body .pos-search { min-height: 50px; border-radius: 15px; background: var(--bm-glass-strong); padding-inline: 16px; }
