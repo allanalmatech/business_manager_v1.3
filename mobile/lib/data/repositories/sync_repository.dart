@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
-
 import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -171,35 +169,46 @@ class SyncRepository extends ChangeNotifier {
       final List<OutboxEntry> batch = await _outbox.due(limit: 25);
       if (batch.isEmpty) return const Ok<void>(null);
 
-      final Result<Map<String, Object?>> res = await _api.post('sync/push', <String, Object?>{
+      final Result<Map<String, Object?>> res =
+          await _api.post('sync/push', <String, Object?>{
         'mutations': batch.map((OutboxEntry e) => e.toWire()).toList(),
       });
       if (res is Err<Map<String, Object?>>) {
-        return Err<void>(res.message, offline: res.offline, unauthenticated: res.unauthenticated, retryable: res.retryable);
+        return Err<void>(res.message,
+            offline: res.offline,
+            unauthenticated: res.unauthenticated,
+            retryable: res.retryable);
       }
 
-      final List<Object?> results = ((res as Ok<Map<String, Object?>>).value['results'] as List<Object?>?) ?? <Object?>[];
+      final List<Object?> results = ((res as Ok<Map<String, Object?>>)
+              .value['results'] as List<Object?>?) ??
+          <Object?>[];
       bool progressed = false;
       for (final Object? raw in results) {
         if (raw is! Map<String, Object?>) continue;
         final String uuid = (raw['uuid'] as String?) ?? '';
         final String status = (raw['status'] as String?) ?? 'retry';
-        final OutboxEntry? entry = batch.where((OutboxEntry e) => e.uuid == uuid).firstOrNull;
+        final OutboxEntry? entry =
+            batch.where((OutboxEntry e) => e.uuid == uuid).firstOrNull;
 
         switch (status) {
           case 'applied':
             progressed = true;
             await _outbox.markApplied(uuid, raw);
-            if (entry?.kind == 'sale.create') await _sales.markSynced(uuid, raw);
+            if (entry?.kind == 'sale.create')
+              await _sales.markSynced(uuid, raw);
             break;
           case 'rejected':
             progressed = true;
-            final String why = (raw['error'] as String?) ?? 'The server would not accept it.';
+            final String why =
+                (raw['error'] as String?) ?? 'The server would not accept it.';
             await _outbox.markRejected(uuid, why);
-            if (entry?.kind == 'sale.create') await _sales.markRejected(uuid, why);
+            if (entry?.kind == 'sale.create')
+              await _sales.markRejected(uuid, why);
             break;
           default: // retry: leave it queued
-            await _outbox.markFailed(uuid, (raw['error'] as String?) ?? 'Will try again.');
+            await _outbox.markFailed(
+                uuid, (raw['error'] as String?) ?? 'Will try again.');
         }
       }
       await refreshCounts();
@@ -214,21 +223,27 @@ class SyncRepository extends ChangeNotifier {
   Future<Result<void>> _pull() async {
     for (int page = 0; page < 50; page++) {
       final int since = await _db.getMetaInt('sync_version');
-      final Result<Map<String, Object?>> res = await _api.get('sync/pull', query: <String, String>{
+      final Result<Map<String, Object?>> res =
+          await _api.get('sync/pull', query: <String, String>{
         'since': '$since',
         'limit': '${AppConfig.syncPageSize}',
       });
       if (res is Err<Map<String, Object?>>) {
-        return Err<void>(res.message, offline: res.offline, unauthenticated: res.unauthenticated, retryable: res.retryable);
+        return Err<void>(res.message,
+            offline: res.offline,
+            unauthenticated: res.unauthenticated,
+            retryable: res.retryable);
       }
       final Map<String, Object?> body = (res as Ok<Map<String, Object?>>).value;
       final bool full = body['full'] == true;
-      final Map<String, Object?> changes = (body['changes'] as Map<String, Object?>?) ?? <String, Object?>{};
+      final Map<String, Object?> changes =
+          (body['changes'] as Map<String, Object?>?) ?? <String, Object?>{};
 
       await _applyChanges(changes, replaceEverything: full);
 
       // Saved first, then the marker: a crash in between costs one repeated page.
-      await _db.setMeta('sync_version', '${(body['next'] as num?)?.toInt() ?? since}');
+      await _db.setMeta(
+          'sync_version', '${(body['next'] as num?)?.toInt() ?? since}');
       if (body['has_more'] != true) return const Ok<void>(null);
     }
     return const Ok<void>(null);
@@ -243,7 +258,8 @@ class SyncRepository extends ChangeNotifier {
     'stock': 'stock',
   };
 
-  Future<void> _applyChanges(Map<String, Object?> changes, {bool replaceEverything = false}) async {
+  Future<void> _applyChanges(Map<String, Object?> changes,
+      {bool replaceEverything = false}) async {
     final Database d = await _db.db;
     await d.transaction((Transaction t) async {
       if (replaceEverything) {
@@ -256,19 +272,27 @@ class SyncRepository extends ChangeNotifier {
         if (table == null || entry.value is! Map<String, Object?>) continue;
         final Map<String, Object?> part = entry.value as Map<String, Object?>;
 
-        for (final Object? row in (part['upserts'] as List<Object?>?) ?? <Object?>[]) {
+        for (final Object? row
+            in (part['upserts'] as List<Object?>?) ?? <Object?>[]) {
           if (row is! Map<String, Object?>) continue;
-          await t.insert(table, _rowFor(entry.key, row), conflictAlgorithm: ConflictAlgorithm.replace);
+          await t.insert(table, _rowFor(entry.key, row),
+              conflictAlgorithm: ConflictAlgorithm.replace);
         }
-        for (final Object? key in (part['deletes'] as List<Object?>?) ?? <Object?>[]) {
+        for (final Object? key
+            in (part['deletes'] as List<Object?>?) ?? <Object?>[]) {
           if (entry.key == 'stock') {
             final List<String> parts = '$key'.split(':');
             if (parts.length != 2) continue;
             await t.delete(table,
                 where: 'product_id = ? AND location_id = ?',
-                whereArgs: <Object?>[int.tryParse(parts[0]) ?? 0, int.tryParse(parts[1]) ?? 0]);
+                whereArgs: <Object?>[
+                  int.tryParse(parts[0]) ?? 0,
+                  int.tryParse(parts[1]) ?? 0
+                ]);
           } else {
-            await t.delete(table, where: 'id = ?', whereArgs: <Object?>[int.tryParse('$key') ?? 0]);
+            await t.delete(table,
+                where: 'id = ?',
+                whereArgs: <Object?>[int.tryParse('$key') ?? 0]);
           }
         }
       }
@@ -281,32 +305,71 @@ class SyncRepository extends ChangeNotifier {
     num? asNum(Object? v) => v is num ? v : num.tryParse('${v ?? ''}');
     switch (entity) {
       case 'location':
-        return <String, Object?>{'id': r['id'], 'name': r['name'], 'is_active': r['is_active'] ?? 1};
+        return <String, Object?>{
+          'id': r['id'],
+          'name': r['name'],
+          'is_active': r['is_active'] ?? 1
+        };
       case 'category':
-        return <String, Object?>{'id': r['id'], 'name': r['name'], 'is_active': r['is_active'] ?? 1};
+        return <String, Object?>{
+          'id': r['id'],
+          'name': r['name'],
+          'is_active': r['is_active'] ?? 1
+        };
       case 'brand':
-        return <String, Object?>{'id': r['id'], 'name': r['name'], 'status': r['status']};
+        return <String, Object?>{
+          'id': r['id'],
+          'name': r['name'],
+          'status': r['status']
+        };
       case 'customer':
         return <String, Object?>{
-          'id': r['id'], 'name': r['name'], 'phone': r['phone'], 'email': r['email'],
-          'address': r['address'], 'credit_limit': asNum(r['credit_limit']) ?? 0, 'is_active': r['is_active'] ?? 1,
+          'id': r['id'],
+          'name': r['name'],
+          'phone': r['phone'],
+          'email': r['email'],
+          'address': r['address'],
+          'credit_limit': asNum(r['credit_limit']) ?? 0,
+          'is_active': r['is_active'] ?? 1,
         };
       case 'product':
         return <String, Object?>{
-          'id': r['id'], 'category_id': r['category_id'], 'brand_id': r['brand_id'], 'name': r['name'],
-          'sku': r['sku'], 'barcode': r['barcode'], 'unit_type': r['unit_type'], 'unit_name': r['unit_name'],
+          'id': r['id'],
+          'category_id': r['category_id'],
+          'brand_id': r['brand_id'],
+          'name': r['name'],
+          'sku': r['sku'],
+          'barcode': r['barcode'],
+          'unit_type': r['unit_type'],
+          'unit_name': r['unit_name'],
           'pieces_per_box': asNum(r['pieces_per_box'])?.toInt() ?? 0,
-          'wholesale_price': asNum(r['wholesale_price']) ?? 0, 'retail_price': asNum(r['retail_price']) ?? 0,
-          'is_active': r['is_active'] ?? 1, 'image': r['image'], 'updated_at': r['updated_at'],
+          'wholesale_price': asNum(r['wholesale_price']) ?? 0,
+          'retail_price': asNum(r['retail_price']) ?? 0,
+          'is_active': r['is_active'] ?? 1,
+          'image': _productImage(r),
+          'updated_at': r['updated_at'],
         };
       case 'stock':
         return <String, Object?>{
-          'product_id': r['product_id'], 'location_id': r['location_id'],
+          'product_id': r['product_id'],
+          'location_id': r['location_id'],
           'qty': asNum(r['qty_base']) ?? asNum(r['qty']) ?? 0,
           'low_level': asNum(r['low_level_base']) ?? asNum(r['low_level']) ?? 0,
         };
     }
     return r;
+  }
+
+  /// Supports both the current `image` sync field and older servers that still
+  /// send the product's original `images` or `image_url` field.
+  Object? _productImage(Map<String, Object?> row) {
+    for (final String key in <String>['image', 'image_url', 'images']) {
+      final Object? value = row[key];
+      if (value == null) continue;
+      final String text = '$value'.trim();
+      if (text.isNotEmpty && text != '[]' && text != 'null') return value;
+    }
+    return null;
   }
 
   /// Clears everything the phone knows and pulls a fresh copy. Queued work is

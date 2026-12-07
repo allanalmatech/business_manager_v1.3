@@ -10,7 +10,7 @@ class LocalDb {
   LocalDb._();
 
   static final LocalDb instance = LocalDb._();
-  static const int _version = 1;
+  static const int _version = 2;
 
   Database? _db;
   Completer<Database>? _opening;
@@ -31,8 +31,22 @@ class LocalDb {
         onConfigure: (Database d) => d.execute('PRAGMA foreign_keys = ON'),
         onCreate: (Database d, int v) async => _createAll(d),
         onUpgrade: (Database d, int from, int to) async {
-          // Future versions add their steps here. The catalogue can always be
-          // rebuilt from the server, but the outbox must never be dropped.
+          if (from < 2) {
+            // Re-pull the catalogue so older image payloads are converted by
+            // the new mapper. Local sales and the outbox are never dropped.
+            for (final String table in <String>[
+              'products',
+              'categories',
+              'brands',
+              'customers',
+              'locations',
+              'stock',
+            ]) {
+              await d.delete(table);
+            }
+            await d.delete('meta',
+                where: 'key = ?', whereArgs: <Object?>['sync_version']);
+          }
         },
       );
       _db = opened;
@@ -57,13 +71,16 @@ class LocalDb {
       image TEXT, updated_at TEXT)''');
     b.execute('CREATE INDEX idx_products_name ON products(name)');
     b.execute('CREATE INDEX idx_products_barcode ON products(barcode)');
-    b.execute('CREATE TABLE categories (id INTEGER PRIMARY KEY, name TEXT, is_active INTEGER)');
-    b.execute('CREATE TABLE brands (id INTEGER PRIMARY KEY, name TEXT, status TEXT)');
+    b.execute(
+        'CREATE TABLE categories (id INTEGER PRIMARY KEY, name TEXT, is_active INTEGER)');
+    b.execute(
+        'CREATE TABLE brands (id INTEGER PRIMARY KEY, name TEXT, status TEXT)');
     b.execute('''CREATE TABLE customers (
       id INTEGER PRIMARY KEY, name TEXT NOT NULL, phone TEXT, email TEXT, address TEXT,
       credit_limit REAL NOT NULL DEFAULT 0, is_active INTEGER NOT NULL DEFAULT 1)''');
     b.execute('CREATE INDEX idx_customers_name ON customers(name)');
-    b.execute('CREATE TABLE locations (id INTEGER PRIMARY KEY, name TEXT, is_active INTEGER)');
+    b.execute(
+        'CREATE TABLE locations (id INTEGER PRIMARY KEY, name TEXT, is_active INTEGER)');
     b.execute('''CREATE TABLE stock (
       product_id INTEGER NOT NULL, location_id INTEGER NOT NULL,
       qty REAL NOT NULL DEFAULT 0, low_level REAL NOT NULL DEFAULT 0,
@@ -89,13 +106,15 @@ class LocalDb {
       paid REAL NOT NULL, change_due REAL NOT NULL, balance REAL NOT NULL,
       created_at TEXT NOT NULL, sync_status TEXT NOT NULL DEFAULT 'pending',
       server_doc_no TEXT, server_id INTEGER, review_note TEXT, error TEXT)''');
-    b.execute('CREATE INDEX idx_local_sales_created ON local_sales(created_at DESC)');
+    b.execute(
+        'CREATE INDEX idx_local_sales_created ON local_sales(created_at DESC)');
     b.execute('''CREATE TABLE local_sale_items (
       id INTEGER PRIMARY KEY AUTOINCREMENT, sale_uuid TEXT NOT NULL,
       product_id INTEGER, name TEXT NOT NULL, sku TEXT, qty REAL NOT NULL,
       unit_price REAL NOT NULL, discount REAL NOT NULL DEFAULT 0, line_total REAL NOT NULL,
       FOREIGN KEY (sale_uuid) REFERENCES local_sales(uuid) ON DELETE CASCADE)''');
-    b.execute('CREATE INDEX idx_local_sale_items_sale ON local_sale_items(sale_uuid)');
+    b.execute(
+        'CREATE INDEX idx_local_sale_items_sale ON local_sale_items(sale_uuid)');
     b.execute('''CREATE TABLE local_sale_payments (
       id INTEGER PRIMARY KEY AUTOINCREMENT, sale_uuid TEXT NOT NULL,
       method TEXT NOT NULL, reference TEXT, amount REAL NOT NULL,
@@ -107,7 +126,8 @@ class LocalDb {
     b.execute('''CREATE TABLE stock_pending (
       uuid TEXT NOT NULL, product_id INTEGER NOT NULL, location_id INTEGER NOT NULL,
       delta REAL NOT NULL, PRIMARY KEY (uuid, product_id, location_id))''');
-    b.execute('CREATE INDEX idx_stock_pending_product ON stock_pending(product_id, location_id)');
+    b.execute(
+        'CREATE INDEX idx_stock_pending_product ON stock_pending(product_id, location_id)');
 
     // Downloaded photos. Least recently looked at is thrown away first.
     b.execute('''CREATE TABLE image_cache (
@@ -120,13 +140,14 @@ class LocalDb {
   }
 
   Future<String?> getMeta(String key) async {
-    final List<Map<String, Object?>> rows =
-        await (await db).query('meta', where: 'key = ?', whereArgs: <Object?>[key], limit: 1);
+    final List<Map<String, Object?>> rows = await (await db)
+        .query('meta', where: 'key = ?', whereArgs: <Object?>[key], limit: 1);
     return rows.isEmpty ? null : rows.first['value'] as String?;
   }
 
   Future<void> setMeta(String key, String value) async {
-    await (await db).insert('meta', <String, Object?>{'key': key, 'value': value},
+    await (await db).insert(
+        'meta', <String, Object?>{'key': key, 'value': value},
         conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
@@ -138,7 +159,14 @@ class LocalDb {
   Future<void> clearCatalogue() async {
     final Database d = await db;
     final Batch b = d.batch();
-    for (final String t in <String>['products', 'categories', 'brands', 'customers', 'locations', 'stock']) {
+    for (final String t in <String>[
+      'products',
+      'categories',
+      'brands',
+      'customers',
+      'locations',
+      'stock'
+    ]) {
       b.delete(t);
     }
     b.delete('meta', where: 'key = ?', whereArgs: <Object?>['sync_version']);
