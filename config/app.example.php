@@ -1,5 +1,5 @@
 <?php
-// config/app.php
+// config/app.example.php
 
 return [
     'app_name'     => 'Business Manager Pro',

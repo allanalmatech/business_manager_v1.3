@@ -1,6 +1,7 @@
 # Local install state (written by setup.php)
 config/db.local.php
 config/installed.lock
+config/app.php
 # Runtime files
 storage/logs/*.log
 storage/backups/*

@@ -19,7 +19,11 @@ if ($isApiRequest) {
 
 // Load configs (make sure these files RETURN arrays)
 $dbCfg  = require __DIR__ . '/../config/db.php';
-$appCfg = require __DIR__ . '/../config/app.php';
+$appCfgPath = __DIR__ . '/../config/app.php';
+if (!is_file($appCfgPath)) {
+    $appCfgPath = __DIR__ . '/../config/app.example.php';
+}
+$appCfg = require $appCfgPath;
 
 // Define app version constant
 if (!defined('APP_VERSION')) {
