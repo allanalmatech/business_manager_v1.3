@@ -26,31 +26,45 @@ class AuthRepository {
   /// Restores the last session so the app opens straight into the till, even
   /// with no network: the saved details are enough to sell offline.
   Future<Session?> restore() async {
-    final String? token = await _storage.read(key: _tokenKey);
+    String? token;
+    try {
+      token = await _storage.read(key: _tokenKey);
+    } catch (_) {
+      // Android can no longer decrypt a token after a keystore/app-signing
+      // change. Treat it as a signed-out phone instead of crashing at startup.
+      await _forgetToken();
+      return null;
+    }
     if (token == null) return null;
     _api.token = token;
     final String? raw = await _db.getMeta('session');
     if (raw == null) return null;
     try {
       final Map<String, Object?> j = jsonDecode(raw) as Map<String, Object?>;
-      session = Session.fromJson(j, deviceId: await _db.getMetaInt('device_id'));
+      session =
+          Session.fromJson(j, deviceId: await _db.getMetaInt('device_id'));
       return session;
     } catch (_) {
       return null;
     }
   }
 
-  Future<Result<Session>> signIn(String username, String password, String deviceName) async {
-    final Result<Map<String, Object?>> res = await _api.post('auth/login', <String, Object?>{
+  Future<Result<Session>> signIn(
+      String username, String password, String deviceName) async {
+    final Result<Map<String, Object?>> res =
+        await _api.post('auth/login', <String, Object?>{
       'username': username,
       'password': password,
       'device_name': deviceName,
     });
-    if (res is Err<Map<String, Object?>>) return Err<Session>(res.message, offline: res.offline, retryable: res.retryable);
+    if (res is Err<Map<String, Object?>>)
+      return Err<Session>(res.message,
+          offline: res.offline, retryable: res.retryable);
 
     final Map<String, Object?> body = (res as Ok<Map<String, Object?>>).value;
     final String token = (body['token'] as String?) ?? '';
-    if (token.isEmpty) return const Err<Session>('The server did not return a sign-in token.');
+    if (token.isEmpty)
+      return const Err<Session>('The server did not return a sign-in token.');
 
     final int deviceId = (body['device_id'] as num?)?.toInt() ?? 0;
     await _storage.write(key: _tokenKey, value: token);
@@ -67,7 +81,8 @@ class AuthRepository {
   Future<void> refreshContext() async {
     final Result<Map<String, Object?>> res = await _api.get('bootstrap');
     if (res is! Ok<Map<String, Object?>>) return;
-    final Session s = Session.fromJson(res.value, deviceId: await _db.getMetaInt('device_id'));
+    final Session s = Session.fromJson(res.value,
+        deviceId: await _db.getMetaInt('device_id'));
     session = s;
     await _db.setMeta('session', jsonEncode(s.toJson()));
   }
@@ -77,14 +92,25 @@ class AuthRepository {
   Future<Result<void>> signOut({bool force = false}) async {
     final int pending = await _db.pendingWorkCount();
     if (pending > 0 && !force) {
-      return Err<void>('$pending sale(s) or change(s) have not reached the server yet. Connect and sync first.', retryable: false);
+      return Err<void>(
+          '$pending sale(s) or change(s) have not reached the server yet. Connect and sync first.',
+          retryable: false);
     }
     await _api.post('auth/logout');
-    await _storage.delete(key: _tokenKey);
+    await _forgetToken();
     _api.token = null;
     session = null;
     await _db.clearCatalogue();
     await _db.setMeta('session', '');
     return const Ok<void>(null);
+  }
+
+  Future<void> _forgetToken() async {
+    try {
+      await _storage.delete(key: _tokenKey);
+    } catch (_) {
+      // A broken keystore entry is already unusable; the next sign-in can
+      // replace it when Android allows the storage operation again.
+    }
   }
 }
