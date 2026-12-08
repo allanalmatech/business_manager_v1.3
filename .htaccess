@@ -4,6 +4,9 @@ ServerSignature Off
 <IfModule mod_rewrite.c>
 RewriteEngine On
 
+# API clients must receive JSON instead of LiteSpeed browser verification HTML.
+RewriteRule ^api/v1/ - [E=verifycaptcha:off]
+
 # Internal folders are never served
 RewriteRule ^(config|includes|migrations|sql|storage|cron|setup|docs|templates|\.git)(/|$) - [F,L,NC]
 
