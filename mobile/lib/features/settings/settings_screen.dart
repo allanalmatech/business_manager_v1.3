@@ -25,10 +25,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _printerName = 'Not chosen';
   int _cacheBytes = 0;
   int _products = 0;
+  bool _didLoad = false;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_didLoad) return;
+    _didLoad = true;
     unawaited(_load());
   }
 
@@ -60,7 +63,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!force) return;
       await s.auth.signOut(force: true);
     }
-    if (mounted) s.sync.markSignedOut(); // sends the app back to the sign-in screen
+    if (mounted)
+      s.sync.markSignedOut(); // sends the app back to the sign-in screen
   }
 
   @override
@@ -80,8 +84,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Card(
                   child: ListTile(
-                    leading: CircleAvatar(child: Text(session.username.isEmpty ? '?' : session.username[0].toUpperCase())),
-                    title: Text(session.name.isEmpty ? session.username : session.name),
+                    leading: CircleAvatar(
+                        child: Text(session.username.isEmpty
+                            ? '?'
+                            : session.username[0].toUpperCase())),
+                    title: Text(
+                        session.name.isEmpty ? session.username : session.name),
                     subtitle: Text('${session.role} · ${session.businessName}'),
                   ),
                 ),
@@ -92,23 +100,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 title: const Text('Sync now'),
                 subtitle: Text(_syncLine(status)),
                 trailing: status.state == SyncState.syncing
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2))
                     : const DuoIcon(AppIcons.chevronRight),
                 onTap: () => s.sync.syncNow(force: true),
               ),
               ListTile(
                 leading: const DuoIcon(AppIcons.cloudSync),
                 title: const Text('Download everything again'),
-                subtitle: const Text('Use if prices or stock look wrong on this phone'),
+                subtitle: const Text(
+                    'Use if prices or stock look wrong on this phone'),
                 onTap: () async {
-                  if (!await confirm(context, 'Download everything again?',
+                  if (!await confirm(
+                      context,
+                      'Download everything again?',
                       'The phone will replace its copy of the products and customers with the office\'s. '
-                      'Anything waiting to be sent is sent first.')) {
+                          'Anything waiting to be sent is sent first.')) {
                     return;
                   }
                   final Result<void> res = await s.sync.resetAndResync();
                   if (!mounted) return;
-                  showMessage(context, res is Err<void> ? res.message : 'Up to date.', error: res is Err<void>);
+                  showMessage(
+                      context, res is Err<void> ? res.message : 'Up to date.',
+                      error: res is Err<void>);
                   await _load();
                 },
               ),
@@ -119,7 +135,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 subtitle: Text(_printerName),
                 trailing: const DuoIcon(AppIcons.chevronRight),
                 onTap: () async {
-                  await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PrintersScreen()));
+                  await Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => const PrintersScreen()));
                   await _load();
                 },
               ),
@@ -132,13 +149,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ListTile(
                 leading: const DuoIcon(AppIcons.photoLibrary),
                 title: const Text('Product photos kept'),
-                subtitle: Text('${_mb(_cacheBytes)} of ${_mb(AppConfig.imageCacheBudgetBytes)} — '
+                subtitle: Text(
+                    '${_mb(_cacheBytes)} of ${_mb(AppConfig.imageCacheBudgetBytes)} — '
                     'the least used are removed automatically'),
                 trailing: TextButton(
                   onPressed: () async {
                     await s.images.clear();
                     await _load();
-                    if (mounted) showMessage(context, 'Photos cleared. They download again as needed.');
+                    if (mounted)
+                      showMessage(context,
+                          'Photos cleared. They download again as needed.');
                   },
                   child: const Text('Clear'),
                 ),
@@ -150,8 +170,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const Divider(),
               ListTile(
-                leading: DuoIcon(AppIcons.logout, color: Theme.of(context).colorScheme.error),
-                title: Text('Sign out', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                leading: DuoIcon(AppIcons.logout,
+                    color: Theme.of(context).colorScheme.error),
+                title: Text('Sign out',
+                    style:
+                        TextStyle(color: Theme.of(context).colorScheme.error)),
                 subtitle: status.pending > 0
                     ? Text('${status.pending} item(s) still to send')
                     : const Text('Sales already sent stay at the office'),
@@ -179,7 +202,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return s.message ?? 'Not synced yet';
   }
 
-  static String _mb(int bytes) => '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  static String _mb(int bytes) =>
+      '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
 }
 
 class _Heading extends StatelessWidget {
@@ -214,7 +238,9 @@ class _DeveloperCredit extends StatelessWidget {
           child: Row(
             children: <Widget>[
               SizedBox(width: 86, child: Text(name, style: label())),
-              Expanded(child: SelectableText(value, style: const TextStyle(fontWeight: FontWeight.w600))),
+              Expanded(
+                  child: SelectableText(value,
+                      style: const TextStyle(fontWeight: FontWeight.w600))),
             ],
           ),
         );
@@ -227,7 +253,11 @@ class _DeveloperCredit extends StatelessWidget {
           children: <Widget>[
             Text('Developed by', style: label()),
             const SizedBox(height: 2),
-            Text('Alma Tech Labs Inc.', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontSize: 19)),
+            Text('Alma Tech Labs Inc.',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontSize: 19)),
             const SizedBox(height: 6),
             line('Website', 'almatechconsults.com'),
             line('WhatsApp', '+256 700 868 939'),

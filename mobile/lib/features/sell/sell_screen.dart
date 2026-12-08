@@ -32,10 +32,13 @@ class _SellScreenState extends State<SellScreen> {
   List<ShopLocation> _locations = <ShopLocation>[];
   int _locationId = 0;
   bool _loading = true;
+  bool _didLoad = false;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_didLoad) return;
+    _didLoad = true;
     unawaited(_load());
   }
 
@@ -53,7 +56,9 @@ class _SellScreenState extends State<SellScreen> {
     if (!mounted) return;
     setState(() {
       _locations = locs;
-      _locationId = locs.any((ShopLocation l) => l.id == saved) ? saved : (locs.isNotEmpty ? locs.first.id : 0);
+      _locationId = locs.any((ShopLocation l) => l.id == saved)
+          ? saved
+          : (locs.isNotEmpty ? locs.first.id : 0);
       _loading = false;
     });
     await _refresh();
@@ -61,7 +66,8 @@ class _SellScreenState extends State<SellScreen> {
 
   Future<void> _refresh() async {
     final AppServices s = AppScope.of(context);
-    final List<Product> items = await s.catalog.dao.search(_search.text, _locationId);
+    final List<Product> items =
+        await s.catalog.dao.search(_search.text, _locationId);
     if (!mounted) return;
     setState(() => _results = items);
   }
@@ -88,7 +94,9 @@ class _SellScreenState extends State<SellScreen> {
     if (p == null) {
       _search.text = code;
       await _refresh();
-      if (mounted) showMessage(context, 'No product has that code. Showing what matches instead.');
+      if (mounted)
+        showMessage(
+            context, 'No product has that code. Showing what matches instead.');
       return;
     }
     _add(p);
@@ -97,7 +105,9 @@ class _SellScreenState extends State<SellScreen> {
   void _add(Product p) {
     final AppServices s = AppScope.of(context);
     if (p.qty <= 0) {
-      showMessage(context, '${p.name} shows none in stock. It can still be sold, and the office will see it.', error: false);
+      showMessage(context,
+          '${p.name} shows none in stock. It can still be sold, and the office will see it.',
+          error: false);
     }
     s.cart.addProduct(p);
     HapticFeedback.selectionClick();
@@ -114,7 +124,8 @@ class _SellScreenState extends State<SellScreen> {
   Widget build(BuildContext context) {
     final AppServices s = AppScope.of(context);
     final Session session = s.session;
-    final MoneyFormat money = MoneyFormat(symbol: session.currencySymbol, decimals: session.decimals);
+    final MoneyFormat money =
+        MoneyFormat(symbol: session.currencySymbol, decimals: session.decimals);
 
     return Scaffold(
       appBar: AppBar(
@@ -128,7 +139,8 @@ class _SellScreenState extends State<SellScreen> {
                 underline: const SizedBox.shrink(),
                 borderRadius: BorderRadius.circular(12),
                 items: _locations
-                    .map((ShopLocation l) => DropdownMenuItem<int>(value: l.id, child: Text(l.name)))
+                    .map((ShopLocation l) =>
+                        DropdownMenuItem<int>(value: l.id, child: Text(l.name)))
                     .toList(),
                 onChanged: (int? v) async {
                   if (v == null) return;
@@ -151,7 +163,8 @@ class _SellScreenState extends State<SellScreen> {
                   child: TextField(
                     controller: _search,
                     onChanged: _onSearchChanged,
-                    onSubmitted: (String v) => v.trim().isEmpty ? null : _addByCode(v.trim()),
+                    onSubmitted: (String v) =>
+                        v.trim().isEmpty ? null : _addByCode(v.trim()),
                     textInputAction: TextInputAction.search,
                     decoration: InputDecoration(
                       hintText: 'Search name, SKU or barcode',
@@ -170,7 +183,11 @@ class _SellScreenState extends State<SellScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                GradientIconButton(onPressed: _scan, icon: AppIcons.qrCodeScanner, size: 54, tooltip: 'Scan a barcode'),
+                GradientIconButton(
+                    onPressed: _scan,
+                    icon: AppIcons.qrCodeScanner,
+                    size: 54,
+                    tooltip: 'Scan a barcode'),
               ],
             ),
           ),
@@ -179,8 +196,12 @@ class _SellScreenState extends State<SellScreen> {
                 ? const Center(child: CircularProgressIndicator())
                 : _results.isEmpty
                     ? EmptyState(
-                        icon: _search.text.isEmpty ? AppIcons.inventory2 : AppIcons.searchOff,
-                        title: _search.text.isEmpty ? 'No products yet' : 'Nothing matches "${_search.text}"',
+                        icon: _search.text.isEmpty
+                            ? AppIcons.inventory2
+                            : AppIcons.searchOff,
+                        title: _search.text.isEmpty
+                            ? 'No products yet'
+                            : 'Nothing matches "${_search.text}"',
                         message: _search.text.isEmpty
                             ? 'Products appear here once the phone has synced with the office.'
                             : 'Check the spelling, or scan the barcode.',
@@ -192,15 +213,20 @@ class _SellScreenState extends State<SellScreen> {
                         },
                         child: GridView.builder(
                           padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
-                          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                            maxCrossAxisExtent: 180, // 2 across on a small phone, more on a tablet
+                          gridDelegate:
+                              const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent:
+                                180, // 2 across on a small phone, more on a tablet
                             mainAxisExtent: 196,
                             crossAxisSpacing: 10,
                             mainAxisSpacing: 10,
                           ),
                           itemCount: _results.length,
                           itemBuilder: (BuildContext context, int i) =>
-                              _ProductTile(product: _results[i], money: money, onTap: () => _add(_results[i])),
+                              _ProductTile(
+                                  product: _results[i],
+                                  money: money,
+                                  onTap: () => _add(_results[i])),
                         ),
                       ),
           ),
@@ -220,7 +246,11 @@ class _SellScreenState extends State<SellScreen> {
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: Colors.white.withOpacity(.18)),
                 boxShadow: <BoxShadow>[
-                  BoxShadow(color: c.primary.withOpacity(.4), blurRadius: 26, offset: const Offset(0, 12), spreadRadius: -10),
+                  BoxShadow(
+                      color: c.primary.withOpacity(.4),
+                      blurRadius: 26,
+                      offset: const Offset(0, 12),
+                      spreadRadius: -10),
                 ],
               ),
               child: Material(
@@ -231,53 +261,62 @@ class _SellScreenState extends State<SellScreen> {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
                     child: Row(
-                    children: <Widget>[
-                      Container(
-                        width: 36,
-                        height: 36,
-                        margin: const EdgeInsets.only(right: 12),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(.2),
-                          borderRadius: BorderRadius.circular(11),
-                        ),
-                        child: Text('${s.cart.itemCount}',
-                            style: TextStyle(color: c.onPrimary, fontWeight: FontWeight.w800, fontSize: 15)),
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Text('Current sale',
-                              style: TextStyle(color: c.onPrimary.withOpacity(.85), fontSize: 12)),
-                          Text(money.format(s.cart.totals().total),
+                      children: <Widget>[
+                        Container(
+                          width: 36,
+                          height: 36,
+                          margin: const EdgeInsets.only(right: 12),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(.2),
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                          child: Text('${s.cart.itemCount}',
                               style: TextStyle(
-                                color: c.onPrimary,
-                                fontFamily: AppTheme.displayFont,
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -.4,
-                              )),
-                        ],
-                      ),
-                      const Spacer(),
-                      Container(
-                        height: 44,
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(.2),
-                          borderRadius: BorderRadius.circular(14),
+                                  color: c.onPrimary,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 15)),
                         ),
-                        child: Row(
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
-                            Text('View basket', style: TextStyle(color: c.onPrimary, fontWeight: FontWeight.w700)),
-                            const SizedBox(width: 4),
-                            DuoIcon(AppIcons.chevronRight, color: c.onPrimary, size: 18),
+                            Text('Current sale',
+                                style: TextStyle(
+                                    color: c.onPrimary.withOpacity(.85),
+                                    fontSize: 12)),
+                            Text(money.format(s.cart.totals().total),
+                                style: TextStyle(
+                                  color: c.onPrimary,
+                                  fontFamily: AppTheme.displayFont,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -.4,
+                                )),
                           ],
                         ),
-                      ),
-                    ],
-                  ),
+                        const Spacer(),
+                        Container(
+                          height: 44,
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(.2),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Row(
+                            children: <Widget>[
+                              Text('View basket',
+                                  style: TextStyle(
+                                      color: c.onPrimary,
+                                      fontWeight: FontWeight.w700)),
+                              const SizedBox(width: 4),
+                              DuoIcon(AppIcons.chevronRight,
+                                  color: c.onPrimary, size: 18),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -290,7 +329,8 @@ class _SellScreenState extends State<SellScreen> {
 }
 
 class _ProductTile extends StatelessWidget {
-  const _ProductTile({required this.product, required this.money, required this.onTap});
+  const _ProductTile(
+      {required this.product, required this.money, required this.onTap});
 
   final Product product;
   final MoneyFormat money;
@@ -311,29 +351,38 @@ class _ProductTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Center(child: ProductImage(cache: s.images, image: product.image, size: 96, radius: 14)),
+              Center(
+                  child: ProductImage(
+                      cache: s.images,
+                      image: product.image,
+                      size: 96,
+                      radius: 14)),
               const SizedBox(height: 8),
               Text(
                 product.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, height: 1.2),
+                style: const TextStyle(
+                    fontWeight: FontWeight.w600, fontSize: 13, height: 1.2),
               ),
               const Spacer(),
               ShaderMask(
                 blendMode: BlendMode.srcIn,
-                shaderCallback: (Rect r) => AppGradients.of(context).createShader(r),
-                child: Text(money.formatDouble(product.priceFor(s.cart.wholesale)),
-                    style: const TextStyle(
-                      fontFamily: AppTheme.displayFont,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
-                      letterSpacing: -.3,
-                    )),
+                shaderCallback: (Rect r) =>
+                    AppGradients.of(context).createShader(r),
+                child:
+                    Text(money.formatDouble(product.priceFor(s.cart.wholesale)),
+                        style: const TextStyle(
+                          fontFamily: AppTheme.displayFont,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                          letterSpacing: -.3,
+                        )),
               ),
               Text(
                 out ? 'None in stock' : '${formatQty(product.qty)} in stock',
-                style: TextStyle(fontSize: 11, color: out ? c.error : c.onSurfaceVariant),
+                style: TextStyle(
+                    fontSize: 11, color: out ? c.error : c.onSurfaceVariant),
               ),
             ],
           ),

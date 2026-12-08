@@ -25,10 +25,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
   SalesTotals? _totals;
   List<Product> _low = <Product>[];
   bool _loading = true;
+  bool _didLoad = false;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_didLoad) return;
+    _didLoad = true;
     unawaited(_load());
   }
 
@@ -51,7 +54,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     final AppServices s = AppScope.of(context);
     final Session session = s.session;
-    final MoneyFormat money = MoneyFormat(symbol: session.currencySymbol, decimals: session.decimals);
+    final MoneyFormat money =
+        MoneyFormat(symbol: session.currencySymbol, decimals: session.decimals);
     final SalesTotals? t = _totals;
 
     return Scaffold(
@@ -80,13 +84,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 children: <Widget>[
                   SyncBanner(sync: s.sync),
                   const SizedBox(height: 12),
-                  Text('Hello, ${session.name.isEmpty ? session.username : session.name}',
+                  Text(
+                      'Hello, ${session.name.isEmpty ? session.username : session.name}',
                       style: Theme.of(context).textTheme.titleMedium),
                   Text(session.businessName,
-                      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                      style: TextStyle(
+                          color:
+                              Theme.of(context).colorScheme.onSurfaceVariant)),
                   const SizedBox(height: 12),
                   GridView.count(
-                    crossAxisCount: MediaQuery.of(context).size.width > 520 ? 4 : 2,
+                    crossAxisCount:
+                        MediaQuery.of(context).size.width > 520 ? 4 : 2,
                     childAspectRatio: 1.55,
                     crossAxisSpacing: 10,
                     mainAxisSpacing: 10,
@@ -114,7 +122,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       StatTile(
                         label: 'Waiting to send',
                         value: '${t?.unsent ?? 0}',
-                        sub: (t?.unsent ?? 0) == 0 ? 'All sent' : 'Tap to send now',
+                        sub: (t?.unsent ?? 0) == 0
+                            ? 'All sent'
+                            : 'Tap to send now',
                         icon: AppIcons.cloudUpload,
                         onTap: () => s.sync.syncNow(force: true),
                       ),
@@ -122,7 +132,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   if (_low.isNotEmpty) ...<Widget>[
                     const SizedBox(height: 16),
-                    Text('Running low', style: Theme.of(context).textTheme.titleSmall),
+                    Text('Running low',
+                        style: Theme.of(context).textTheme.titleSmall),
                     const SizedBox(height: 8),
                     Card(
                       child: Column(
@@ -133,7 +144,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   leading: const DuoIcon(AppIcons.warningAmber),
                                   title: Text(p.name),
                                   trailing: Text('${formatQty(p.qty)} left',
-                                      style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                                      style: TextStyle(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .error)),
                                 ))
                             .toList(),
                       ),

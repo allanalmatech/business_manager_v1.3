@@ -26,10 +26,13 @@ class _ProductsScreenState extends State<ProductsScreen> {
   List<Product> _items = <Product>[];
   int _locationId = 0;
   bool _loading = true;
+  bool _didLoad = false;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_didLoad) return;
+    _didLoad = true;
     unawaited(_load());
   }
 
@@ -51,8 +54,10 @@ class _ProductsScreenState extends State<ProductsScreen> {
   }
 
   Future<void> _refresh() async {
-    final List<Product> items =
-        await AppScope.of(context).catalog.dao.search(_search.text, _locationId, limit: 200);
+    final List<Product> items = await AppScope.of(context)
+        .catalog
+        .dao
+        .search(_search.text, _locationId, limit: 200);
     if (!mounted) return;
     setState(() {
       _items = items;
@@ -62,7 +67,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
 
   Future<void> _scan() async {
     final String? code = await Navigator.of(context).push<String>(
-      MaterialPageRoute<String>(builder: (_) => const ScannerScreen(title: 'Scan to look up')),
+      MaterialPageRoute<String>(
+          builder: (_) => const ScannerScreen(title: 'Scan to look up')),
     );
     if (code == null || !mounted) return;
     _search.text = code;
@@ -81,13 +87,17 @@ class _ProductsScreenState extends State<ProductsScreen> {
   Widget build(BuildContext context) {
     final AppServices s = AppScope.of(context);
     final Session session = s.session;
-    final MoneyFormat money = MoneyFormat(symbol: session.currencySymbol, decimals: session.decimals);
+    final MoneyFormat money =
+        MoneyFormat(symbol: session.currencySymbol, decimals: session.decimals);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Products'),
         actions: <Widget>[
-          IconButton(onPressed: _scan, icon: const DuoIcon(AppIcons.qrCodeScanner), tooltip: 'Scan a barcode'),
+          IconButton(
+              onPressed: _scan,
+              icon: const DuoIcon(AppIcons.qrCodeScanner),
+              tooltip: 'Scan a barcode'),
         ],
       ),
       body: Column(
@@ -113,7 +123,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
                     ? const EmptyState(
                         icon: AppIcons.inventory2,
                         title: 'Nothing found',
-                        message: 'Products arrive on the phone when it syncs with the office.',
+                        message:
+                            'Products arrive on the phone when it syncs with the office.',
                       )
                     : RefreshIndicator(
                         onRefresh: () async {
@@ -126,14 +137,17 @@ class _ProductsScreenState extends State<ProductsScreen> {
                           itemBuilder: (BuildContext context, int i) {
                             final Product p = _items[i];
                             return ListTile(
-                              leading: ProductImage(cache: s.images, image: p.image, size: 48),
-                              title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              leading: ProductImage(
+                                  cache: s.images, image: p.image, size: 48),
+                              title: Text(p.name,
+                                  maxLines: 1, overflow: TextOverflow.ellipsis),
                               subtitle: Text(<String>[
                                 if (p.sku != null && p.sku!.isNotEmpty) p.sku!,
                                 '${formatQty(p.qty)} in stock',
                               ].join(' · ')),
                               trailing: Text(money.formatDouble(p.retailPrice),
-                                  style: const TextStyle(fontWeight: FontWeight.w600)),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w600)),
                               onTap: () => _open(p),
                             );
                           },

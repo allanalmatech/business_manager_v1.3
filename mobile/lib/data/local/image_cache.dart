@@ -108,9 +108,11 @@ class ProductImageCache {
     if (url == null) return Future<File?>.value();
     final Future<File?>? running = _inFlight[url];
     if (running != null) return running;
-    final Future<File?> job =
-        _fetch(url).whenComplete(() => _inFlight.remove(url));
+    final Future<File?> job = _fetch(url);
     _inFlight[url] = job;
+    unawaited(job.whenComplete(() {
+      if (identical(_inFlight[url], job)) _inFlight.remove(url);
+    }));
     return job;
   }
 

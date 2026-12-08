@@ -59,8 +59,8 @@ class _ProductImageState extends State<ProductImage> {
                 file,
                 fit: BoxFit.cover,
                 gaplessPlayback: true,
-                errorBuilder: (_, __, ___) =>
-                    DuoIcon(AppIcons.inventory2, size: widget.size * .45, color: scheme.outline),
+                errorBuilder: (_, __, ___) => DuoIcon(AppIcons.inventory2,
+                    size: widget.size * .45, color: scheme.outline),
               );
             },
           ),

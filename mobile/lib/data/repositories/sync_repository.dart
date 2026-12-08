@@ -236,8 +236,14 @@ class SyncRepository extends ChangeNotifier {
       }
       final Map<String, Object?> body = (res as Ok<Map<String, Object?>>).value;
       final bool full = body['full'] == true;
-      final Map<String, Object?> changes =
-          (body['changes'] as Map<String, Object?>?) ?? <String, Object?>{};
+      final Object? rawChanges = body['changes'];
+      if (rawChanges is List && rawChanges.isNotEmpty) {
+        return const Err<void>(
+            'The server returned an unsupported catalogue format.');
+      }
+      final Map<String, Object?> changes = rawChanges is Map
+          ? Map<String, Object?>.from(rawChanges)
+          : <String, Object?>{};
 
       await _applyChanges(changes, replaceEverything: full);
 

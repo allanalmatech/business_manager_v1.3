@@ -25,10 +25,13 @@ class _PrintersScreenState extends State<PrintersScreen> {
   String? _error;
   bool _loading = true;
   bool _printing = false;
+  bool _didLoad = false;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_didLoad) return;
+    _didLoad = true;
     _load();
   }
 
@@ -57,15 +60,29 @@ class _PrintersScreenState extends State<PrintersScreen> {
     final AppServices s = AppScope.of(context);
     setState(() => _printing = true);
     final EscPos e = EscPos(columns: s.session.receiptWidth >= 80 ? 48 : 32);
-    e.reset().align('center').bold(true).line(s.session.businessName).bold(false);
+    e
+        .reset()
+        .align('center')
+        .bold(true)
+        .line(s.session.businessName)
+        .bold(false);
     e.line('Printer test').rule();
-    e.align('left').row('Printer', d.name).row('Paper', '${s.session.receiptWidth} mm');
-    e.rule().align('center').line('If you can read this, it works.').feed(1).cut();
+    e
+        .align('left')
+        .row('Printer', d.name)
+        .row('Paper', '${s.session.receiptWidth} mm');
+    e
+        .rule()
+        .align('center')
+        .line('If you can read this, it works.')
+        .feed(1)
+        .cut();
 
     final Result<void> res = await s.printer.print(d.address, e.bytes());
     if (!mounted) return;
     setState(() => _printing = false);
-    showMessage(context, res is Err<void> ? res.message : 'Test sent to ${d.name}.',
+    showMessage(
+        context, res is Err<void> ? res.message : 'Test sent to ${d.name}.',
         error: res is Err<void>);
   }
 
@@ -75,7 +92,10 @@ class _PrintersScreenState extends State<PrintersScreen> {
       appBar: AppBar(
         title: const Text('Receipt printer'),
         actions: <Widget>[
-          IconButton(onPressed: _load, icon: const DuoIcon(AppIcons.refresh), tooltip: 'Look again'),
+          IconButton(
+              onPressed: _load,
+              icon: const DuoIcon(AppIcons.refresh),
+              tooltip: 'Look again'),
         ],
       ),
       body: _loading
@@ -97,7 +117,9 @@ class _PrintersScreenState extends State<PrintersScreen> {
                     if (_error != null)
                       Padding(
                         padding: const EdgeInsets.all(16),
-                        child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                        child: Text(_error!,
+                            style: TextStyle(
+                                color: Theme.of(context).colorScheme.error)),
                       ),
                     ..._devices.map((BtDevice d) => RadioListTile<String>(
                           value: d.address,
@@ -107,7 +129,11 @@ class _PrintersScreenState extends State<PrintersScreen> {
                           subtitle: Text(d.address),
                           secondary: IconButton(
                             icon: _printing
-                                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2))
                                 : const DuoIcon(AppIcons.print),
                             tooltip: 'Print a test',
                             onPressed: _printing ? null : () => _test(d),

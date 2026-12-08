@@ -23,15 +23,19 @@ class SalesScreen extends StatefulWidget {
 class _SalesScreenState extends State<SalesScreen> {
   List<LocalSale> _sales = <LocalSale>[];
   bool _loading = true;
+  bool _didLoad = false;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_didLoad) return;
+    _didLoad = true;
     unawaited(_load());
   }
 
   Future<void> _load() async {
-    final List<LocalSale> list = await AppScope.of(context).sales.recent(limit: 100);
+    final List<LocalSale> list =
+        await AppScope.of(context).sales.recent(limit: 100);
     if (!mounted) return;
     setState(() {
       _sales = list;
@@ -43,7 +47,8 @@ class _SalesScreenState extends State<SalesScreen> {
   Widget build(BuildContext context) {
     final AppServices s = AppScope.of(context);
     final Session session = s.session;
-    final MoneyFormat money = MoneyFormat(symbol: session.currencySymbol, decimals: session.decimals);
+    final MoneyFormat money =
+        MoneyFormat(symbol: session.currencySymbol, decimals: session.decimals);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Sales')),
@@ -57,7 +62,8 @@ class _SalesScreenState extends State<SalesScreen> {
                     ? const EmptyState(
                         icon: AppIcons.receiptLong,
                         title: 'No sales yet',
-                        message: 'Sales you make on this phone show here, whether or not they have reached the office.',
+                        message:
+                            'Sales you make on this phone show here, whether or not they have reached the office.',
                       )
                     : RefreshIndicator(
                         onRefresh: () async {
@@ -81,15 +87,22 @@ class _SalesScreenState extends State<SalesScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: <Widget>[
                                   Text(money.formatDouble(sale.total),
-                                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w700)),
                                   if (sale.balance > 0)
-                                    Text('${money.formatDouble(sale.balance)} owing',
+                                    Text(
+                                        '${money.formatDouble(sale.balance)} owing',
                                         style: TextStyle(
-                                            fontSize: 11, color: Theme.of(context).colorScheme.error)),
+                                            fontSize: 11,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .error)),
                                 ],
                               ),
-                              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                                builder: (_) => ReceiptScreen(sale: sale, standalone: true),
+                              onTap: () => Navigator.of(context)
+                                  .push(MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    ReceiptScreen(sale: sale, standalone: true),
                               )),
                             );
                           },
@@ -104,8 +117,11 @@ class _SalesScreenState extends State<SalesScreen> {
   static String _time(DateTime d) {
     String two(int v) => v.toString().padLeft(2, '0');
     final DateTime now = DateTime.now();
-    final bool today = d.year == now.year && d.month == now.month && d.day == now.day;
-    return today ? '${two(d.hour)}:${two(d.minute)}' : '${two(d.day)}/${two(d.month)} ${two(d.hour)}:${two(d.minute)}';
+    final bool today =
+        d.year == now.year && d.month == now.month && d.day == now.day;
+    return today
+        ? '${two(d.hour)}:${two(d.minute)}'
+        : '${two(d.day)}/${two(d.month)} ${two(d.hour)}:${two(d.minute)}';
   }
 }
 
@@ -118,9 +134,21 @@ class _StatusDot extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme c = Theme.of(context).colorScheme;
     final (DuoIconData icon, Color colour, String tip) = switch (status) {
-      SyncStatus.synced => (AppIcons.cloudDone, c.primary, 'Recorded at the office'),
-      SyncStatus.rejected => (AppIcons.error, c.error, 'The office would not accept this'),
-      SyncStatus.pending => (AppIcons.schedule, c.outline, 'Waiting to be sent'),
+      SyncStatus.synced => (
+          AppIcons.cloudDone,
+          c.primary,
+          'Recorded at the office'
+        ),
+      SyncStatus.rejected => (
+          AppIcons.error,
+          c.error,
+          'The office would not accept this'
+        ),
+      SyncStatus.pending => (
+          AppIcons.schedule,
+          c.outline,
+          'Waiting to be sent'
+        ),
     };
     return Tooltip(message: tip, child: DuoIcon(icon, color: colour));
   }
