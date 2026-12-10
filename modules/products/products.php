@@ -43,11 +43,11 @@ require_once __DIR__ . '/../../templates/layout/header.php';
               <thead>
                 <tr>
                   <th>Image</th>
-                  <th>SKU</th>
                   <th>Name</th>
-                  <th>Unit</th>
-                  <th>Category</th>
                   <th>Brand</th>
+                  <th>Category</th>
+                  <th>SKU</th>
+                  <th>Unit</th>
                   <th class="text-end">Cost</th>
                   <th class="text-end">Wholesale</th>
                   <th class="text-end">Retail</th>
@@ -1154,11 +1154,11 @@ async function loadProducts(){
 
     tr.innerHTML = `
       <td>${imageCell}</td>
-      <td>${escapeHtml(p.sku)}</td>
       <td>${escapeHtml(p.name)}</td>
-      <td>${escapeHtml(p.unit_type)}${p.unit_type==='units' ? ' ('+escapeHtml(p.unit_name||'')+')' : ''}${p.unit_type==='boxes' ? ' • '+(p.pieces_per_box||0)+' pcs/box' : ''}</td>
-      <td>${escapeHtml(p.category_name || '')}</td>
       <td>${escapeHtml(p.brand_name || '')}</td>
+      <td>${escapeHtml(p.category_name || '')}</td>
+      <td>${escapeHtml(p.sku)}</td>
+      <td>${escapeHtml(p.unit_type)}${p.unit_type==='units' ? ' ('+escapeHtml(p.unit_name||'')+')' : ''}${p.unit_type==='boxes' ? ' • '+(p.pieces_per_box||0)+' pcs/box' : ''}</td>
       <td class="text-end">${num(p.cost_price)}</td>
       <td class="text-end">${num(p.wholesale_price)}</td>
       <td class="text-end">${num(p.retail_price)}</td>
