@@ -48,6 +48,90 @@ function v1_method(string $want): void
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== $want) v1_fail('Method not allowed', 405);
 }
 
+function v1_public_auth(): void
+{
+    $configured = defined('BM_CATALOG_API_KEY') ? (string)BM_CATALOG_API_KEY : '';
+    $auth = (string)($_SERVER['HTTP_AUTHORIZATION'] ?? ($_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? ''));
+    $key = stripos($auth, 'Bearer ') === 0 ? trim(substr($auth, 7)) : '';
+    if ($key === '') $key = trim((string)($_SERVER['HTTP_X_CATALOG_KEY'] ?? ''));
+    if ($configured === '' || $key === '' || !hash_equals($configured, $key)) {
+        v1_fail('Catalog API access denied.', 401, ['code' => 'unauthorized']);
+    }
+}
+
+function v1_public_base_url(): string
+{
+    if (defined('BM_PUBLIC_URL') && BM_PUBLIC_URL !== '') return rtrim((string)BM_PUBLIC_URL, '/');
+    $proto = strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''));
+    if ($proto !== 'https' && $proto !== 'http') $proto = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+    $host = (string)($_SERVER['HTTP_HOST'] ?? '');
+    return rtrim($proto . '://' . $host . (string)($GLOBALS['BASE_URL'] ?? ''), '/');
+}
+
+function v1_public_image_url(string $path): string
+{
+    $path = trim($path);
+    if ($path === '') return '';
+    if (preg_match('~^https?://~i', $path) === 1) return $path;
+    return v1_public_base_url() . '/' . ltrim($path, '/');
+}
+
+function v1_catalog_product(array $row): array
+{
+    $rawImages = json_decode((string)($row['images'] ?? '[]'), true);
+    $images = [];
+    if (is_array($rawImages)) {
+        foreach ($rawImages as $index => $image) {
+            $path = trim((string)$image);
+            if ($path === '') continue;
+            $images[] = [
+                'url' => v1_public_image_url($path),
+                'position' => count($images),
+                'is_primary' => count($images) === 0,
+            ];
+        }
+    }
+    $stock = (float)($row['stock_qty'] ?? 0);
+    $unitType = (string)($row['unit_type'] ?? 'pieces');
+    $unitLabel = $unitType === 'units' && (string)($row['unit_name'] ?? '') !== ''
+        ? (string)$row['unit_name']
+        : rtrim($unitType, 's');
+
+    return [
+        'id' => (int)$row['id'],
+        'sku' => (string)($row['sku'] ?? ''),
+        'barcode' => $row['barcode'] !== null ? (string)$row['barcode'] : null,
+        'name' => (string)$row['name'],
+        'description' => (string)($row['description'] ?? ''),
+        'category' => [
+            'id' => $row['category_id'] !== null ? (int)$row['category_id'] : null,
+            'name' => (string)($row['category_name'] ?? ''),
+        ],
+        'brand' => $row['brand_id'] !== null ? [
+            'id' => (int)$row['brand_id'],
+            'name' => (string)($row['brand_name'] ?? ''),
+        ] : null,
+        'price' => [
+            'currency' => (string)(setting('currency_code') ?: 'UGX'),
+            'retail' => (float)($row['retail_price'] ?? 0),
+        ],
+        'stock' => [
+            'tracked' => true,
+            'qty' => $stock,
+            'status' => $stock > 0 ? 'in_stock' : 'out_of_stock',
+        ],
+        'unit' => [
+            'code' => $unitType,
+            'label' => $unitLabel,
+            'step' => $unitType === 'units' ? 0.001 : 1,
+        ],
+        'images' => $images,
+        'is_active' => (int)($row['is_active'] ?? 0) === 1,
+        'created_at' => $row['created_at'] !== null ? date('c', strtotime((string)$row['created_at'])) : null,
+        'updated_at' => $row['updated_at'] !== null ? date('c', strtotime((string)$row['updated_at'])) : null,
+    ];
+}
+
 $db = $GLOBALS['db'];
 $route = trim((string)($_GET['r'] ?? ($_SERVER['PATH_INFO'] ?? '')), '/');
 
@@ -71,6 +155,68 @@ function v1_context(mysqli $db, array $user): array
         'api_version' => 1,
         'app_version' => defined('APP_VERSION') ? APP_VERSION : '',
     ];
+}
+
+/* ---------- read-only catalogue for the public shop integration ---------- */
+if (strpos($route, 'catalog/') === 0) {
+    v1_public_auth();
+    if ($route !== 'catalog/products') v1_fail('Unknown catalog endpoint.', 404);
+    v1_method('GET');
+
+    $page = max(1, (int)($_GET['page'] ?? 1));
+    $limit = max(1, min(100, (int)($_GET['limit'] ?? 100)));
+    $offset = ($page - 1) * $limit;
+    $since = trim((string)($_GET['updated_since'] ?? ''));
+    $where = '1=1';
+    $types = '';
+    $params = [];
+    if ($since !== '') {
+        $stamp = date('Y-m-d H:i:s', strtotime($since));
+        $where .= ' AND COALESCE(p.updated_at, p.created_at) > ?';
+        $types = 's';
+        $params[] = $stamp;
+    }
+
+    $countSql = "SELECT COUNT(*) FROM products p WHERE $where";
+    $count = $db->prepare($countSql);
+    if (!$count) v1_fail('Catalog query failed.', 500);
+    if ($types !== '') $count->bind_param($types, ...$params);
+    $count->execute();
+    $total = (int)$count->get_result()->fetch_row()[0];
+    $count->close();
+
+    $sql = "SELECT p.*, c.name AS category_name, b.name AS brand_name,
+                   COALESCE((SELECT SUM(s.qty_base)
+                             FROM stock_by_location s
+                             INNER JOIN locations l ON l.id = s.location_id AND l.is_active = 1
+                             WHERE s.product_id = p.id), 0) AS stock_qty
+            FROM products p
+            LEFT JOIN product_categories c ON c.id = p.category_id
+            LEFT JOIN brands b ON b.id = p.brand_id
+            WHERE $where
+            ORDER BY COALESCE(p.updated_at, p.created_at) ASC, p.id ASC
+            LIMIT ? OFFSET ?";
+    $st = $db->prepare($sql);
+    if (!$st) v1_fail('Catalog query failed.', 500);
+    $bindTypes = $types . 'ii';
+    $bindParams = array_merge($params, [$limit, $offset]);
+    $st->bind_param($bindTypes, ...$bindParams);
+    $st->execute();
+    $rows = $st->get_result()->fetch_all(MYSQLI_ASSOC);
+    $st->close();
+
+    $items = array_map('v1_catalog_product', $rows);
+    v1_out([
+        'ok' => true,
+        'data' => $items,
+        'meta' => [
+            'page' => $page,
+            'limit' => $limit,
+            'total' => $total,
+            'total_pages' => $total > 0 ? (int)ceil($total / $limit) : 0,
+            'server_time' => date('c'),
+        ],
+    ]);
 }
 
 /* ---------- sign in (no token yet) ---------- */

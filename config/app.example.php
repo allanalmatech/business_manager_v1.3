@@ -5,6 +5,9 @@ return [
     'app_name'     => 'Business Manager Pro',
     'app_version'  => '1.4.0',
     'mobile_apk_url' => 'https://github.com/allanalmatech/business_manager_v1.3/releases/download/mobile-latest/business-manager.apk',
+    // Set this in config/app.php on the live server. Never commit the real key.
+    'catalog_api_key' => '',
+    'public_url' => '',
     'timezone'     => 'Africa/Kampala',
 
     'base_url'     => '', // auto-detect if empty

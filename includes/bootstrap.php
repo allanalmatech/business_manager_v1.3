@@ -34,6 +34,12 @@ if (!defined('APP_MOBILE_APK_URL')) {
         ? (string)$appCfg['mobile_apk_url']
         : 'https://github.com/allanalmatech/business_manager_v1.3/releases/download/mobile-latest/business-manager.apk');
 }
+if (!defined('BM_CATALOG_API_KEY')) {
+    define('BM_CATALOG_API_KEY', isset($appCfg['catalog_api_key']) ? (string)$appCfg['catalog_api_key'] : '');
+}
+if (!defined('BM_PUBLIC_URL')) {
+    define('BM_PUBLIC_URL', isset($appCfg['public_url']) ? rtrim((string)$appCfg['public_url'], '/') : '');
+}
 
 // Connect DB (errors are handled explicitly, never thrown to the browser)
 mysqli_report(MYSQLI_REPORT_OFF);
