@@ -142,6 +142,8 @@ if (!defined('BM_SKIP_AUTO_MIGRATE')) {
     migrations_auto($mysqli);
 }
 
+require_once __DIR__ . '/auth.php';
+
 // CSRF: one token per session, enforced for every signed-in write request
 require_once __DIR__ . '/csrf.php';
 if (!$bmStateless) {
@@ -179,3 +181,7 @@ if (!$baseResolved) {
 }
 
 $GLOBALS['BASE_URL'] = $BASE_URL;
+
+if (!$bmStateless) {
+    restore_remembered_login($mysqli);
+}

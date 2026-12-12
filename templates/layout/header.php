@@ -49,6 +49,7 @@ $V = defined('APP_VERSION') ? rawurlencode((string)APP_VERSION) : '1';
   <link rel="preload" href="<?= $A ?>/vendor/fonts/bricolage-grotesque-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="<?= $A ?>/css/icons.css?v=<?= $V ?>">
   <link rel="stylesheet" href="<?= $A ?>/css/glass.css?v=<?= $V ?>">
+  <link rel="stylesheet" href="<?= $A ?>/css/admin-polish.css?v=<?= $V ?>">
   <?php if ($is_custom_theme): ?>
     <link rel="stylesheet" href="<?= $A ?>/css/themes/<?= htmlspecialchars($current_theme) ?>.css">
   <?php endif; ?>

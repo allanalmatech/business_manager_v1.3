@@ -11,6 +11,9 @@ if (!empty($_SESSION['user']['id'])) {
     audit_log('auth.logout', 'user', (string)$_SESSION['user']['id'], 'User logged out');
 }
 
+revoke_remember_token($GLOBALS['db']);
+clear_remember_cookie();
+
 $_SESSION = [];
 if (ini_get("session.use_cookies")) {
     $p = session_get_cookie_params();

@@ -128,3 +128,111 @@ function login_record_attempt(mysqli $db, string $identifier, bool $success): vo
         $db->query("DELETE FROM login_attempts WHERE created_at < DATE_SUB(NOW(), INTERVAL 7 DAY)");
     }
 }
+
+/* ---------- Persistent sign-in ---------- */
+
+const REMEMBER_COOKIE = 'BMREMEMBER';
+const REMEMBER_DAYS = 30;
+
+function remember_cookie_path(): string
+{
+    $base = trim((string)($GLOBALS['BASE_URL'] ?? ''), '/');
+    return $base === '' ? '/' : '/' . $base . '/';
+}
+
+function remember_cookie_secure(): bool
+{
+    return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+}
+
+function clear_remember_cookie(): void
+{
+    setcookie(REMEMBER_COOKIE, '', [
+        'expires' => time() - 3600,
+        'path' => remember_cookie_path(),
+        'secure' => remember_cookie_secure(),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    unset($_COOKIE[REMEMBER_COOKIE]);
+}
+
+function revoke_remember_token(mysqli $db): void
+{
+    $raw = (string)($_COOKIE[REMEMBER_COOKIE] ?? '');
+    $parts = explode(':', $raw, 2);
+    if (count($parts) !== 2 || !preg_match('/^[a-f0-9]{32}$/', $parts[0])) return;
+    $stmt = $db->prepare('DELETE FROM remember_tokens WHERE selector = ?');
+    if ($stmt) {
+        $stmt->bind_param('s', $parts[0]);
+        $stmt->execute();
+        $stmt->close();
+    }
+}
+
+function issue_remember_token(mysqli $db, int $userId): void
+{
+    revoke_remember_token($db);
+    $selector = bin2hex(random_bytes(16));
+    $validator = bin2hex(random_bytes(32));
+    $tokenHash = hash('sha256', $validator);
+    $expiresAt = date('Y-m-d H:i:s', time() + (REMEMBER_DAYS * 86400));
+
+    $stmt = $db->prepare('INSERT INTO remember_tokens (selector, token_hash, user_id, expires_at) VALUES (?, ?, ?, ?)');
+    if (!$stmt) return;
+    $stmt->bind_param('ssis', $selector, $tokenHash, $userId, $expiresAt);
+    if (!$stmt->execute()) {
+        $stmt->close();
+        return;
+    }
+    $stmt->close();
+
+    setcookie(REMEMBER_COOKIE, $selector . ':' . $validator, [
+        'expires' => strtotime($expiresAt),
+        'path' => remember_cookie_path(),
+        'secure' => remember_cookie_secure(),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+}
+
+function restore_remembered_login(mysqli $db): void
+{
+    if (!empty($_SESSION['user'])) return;
+
+    $raw = (string)($_COOKIE[REMEMBER_COOKIE] ?? '');
+    $parts = explode(':', $raw, 2);
+    if (count($parts) !== 2 || !preg_match('/^[a-f0-9]{32}$/', $parts[0]) || !preg_match('/^[a-f0-9]{64}$/', $parts[1])) return;
+
+    $stmt = $db->prepare('SELECT t.id, t.token_hash, u.id AS user_id, u.role_id, r.name AS role, u.username, u.full_name FROM remember_tokens t JOIN users u ON u.id = t.user_id JOIN roles r ON r.id = u.role_id WHERE t.selector = ? AND t.expires_at > NOW() AND u.is_active = 1 LIMIT 1');
+    if (!$stmt) return;
+    $stmt->bind_param('s', $parts[0]);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+
+    if (!$row || !hash_equals((string)$row['token_hash'], hash('sha256', $parts[1]))) {
+        revoke_remember_token($db);
+        clear_remember_cookie();
+        return;
+    }
+
+    session_regenerate_id(true);
+    $_SESSION['user'] = [
+        'id' => (int)$row['user_id'],
+        'role_id' => (int)$row['role_id'],
+        'role' => (string)$row['role'],
+        'username' => (string)$row['username'],
+        'name' => (string)$row['full_name'],
+        'full_name' => (string)$row['full_name'],
+    ];
+
+    $stmt = $db->prepare('DELETE FROM remember_tokens WHERE selector = ?');
+    if ($stmt) {
+        $stmt->bind_param('s', $parts[0]);
+        $stmt->execute();
+        $stmt->close();
+    }
+    issue_remember_token($db, (int)$row['user_id']);
+}

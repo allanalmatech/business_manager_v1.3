@@ -50,16 +50,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             unset($_SESSION['csrf']);
             csrf_token();
 
-            $_SESSION['user'] = [
-                'id'      => (int)$user['id'],
-                'role_id' => (int)$user['role_id'],
-                'role'    => (string)$user['role'],
-                'username'=> (string)$user['username'],
-                'name'    => (string)$user['full_name'],
-                'full_name' => (string)$user['full_name'],
-            ];
+             $_SESSION['user'] = [
+                 'id'      => (int)$user['id'],
+                 'role_id' => (int)$user['role_id'],
+                 'role'    => (string)$user['role'],
+                 'username'=> (string)$user['username'],
+                 'name'    => (string)$user['full_name'],
+                 'full_name' => (string)$user['full_name'],
+             ];
 
-            // update last login
+             if (!empty($_POST['remember'])) {
+                 issue_remember_token($db, (int)$user['id']);
+             } else {
+                 revoke_remember_token($db);
+                 clear_remember_cookie();
+             }
+
+             // update last login
             $stmt = $db->prepare("UPDATE users SET last_login_at = NOW() WHERE id = ?");
             $uid = (int)$user['id'];
             $stmt->bind_param("i", $uid);
@@ -125,6 +132,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   .input-icon i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 1.1rem; pointer-events: none; z-index: 2; }
   .input-icon i::before, .input-icon i::after { background-image: var(--bm-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .input-icon .form-control { padding-left: 44px; min-height: 50px; border-radius: 14px; }
+  .input-icon .password-toggle { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--bm-muted); z-index: 3; }
+  .input-icon .password-toggle:hover, .input-icon .password-toggle:focus-visible { background: var(--bm-surface-2); color: var(--bm-primary); }
+  .input-icon:has(.password-toggle) .form-control { padding-right: 48px; }
   .btn-auth { min-height: 52px; border-radius: 15px; font-size: 1rem; font-weight: 650; }
   .demo-box { border-radius: 16px; background: var(--bm-glass-sunk); border: 1px solid var(--bm-line); padding: .9rem; }
   .demo-row { display: flex; justify-content: space-between; gap: 10px; padding: .45rem .5rem; border-radius: 10px; }
@@ -218,7 +228,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <label class="form-label">Username or Email</label>
   <div class="input-icon">
     <i class="bi bi-person"></i>
-    <input class="form-control" name="username" required>
+     <input class="form-control" name="username" autocomplete="username" required>
   </div>
 </div>
 
@@ -226,7 +236,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <label class="form-label">Password</label>
   <div class="input-icon">
     <i class="bi bi-key"></i>
-    <input class="form-control" name="password" type="password" required>
+     <input class="form-control" id="loginPassword" name="password" type="password" autocomplete="current-password" required>
+     <button class="password-toggle" type="button" id="togglePassword" aria-label="Show password" aria-pressed="false"><i class="bi bi-eye" aria-hidden="true"></i></button>
   </div>
 </div>
 
@@ -267,6 +278,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   (function(){
     const u = document.querySelector('input[name="username"]');
     const p = document.querySelector('input[name="password"]');
+    const toggle = document.getElementById('togglePassword');
+
+    toggle?.addEventListener('click', () => {
+      const showing = p.type === 'text';
+      p.type = showing ? 'password' : 'text';
+      toggle.setAttribute('aria-pressed', String(!showing));
+      toggle.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+      toggle.innerHTML = `<i class="bi bi-eye${showing ? '' : '-slash'}" aria-hidden="true"></i>`;
+    });
 
     document.querySelectorAll('[data-copy-btn]').forEach(btn => {
       btn.addEventListener('click', async () => {
