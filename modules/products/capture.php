@@ -306,6 +306,7 @@ btnUpload.addEventListener('click', async () => {
   try{
     const res = await fetch(BASE_URL + '/api/product_images.php?action=upload', {
       method: 'POST',
+      headers: { 'Accept': 'application/json' },
       body: fd
     });
 
@@ -325,7 +326,7 @@ btnUpload.addEventListener('click', async () => {
       return;
     }
 
-    setMessage('Upload successful ✅');
+    setMessage('Upload successful. You can close this screen and return to the product form.');
 
     // Notify opener (desktop product modal)
     try{
@@ -336,11 +337,16 @@ btnUpload.addEventListener('click', async () => {
       }, '*');
     }catch(e){}
 
+    // Let desktop product forms refresh their gallery when this page was opened by script.
+    try { window.opener?.postMessage({ type: 'productImageUploaded', product_id: PRODUCT_ID }, '*'); } catch(e) {}
+
     // Reset for next capture
     pickedFile = null;
     cameraInput.value = '';
     galleryInput.value = '';
     btnUpload.disabled = true;
+
+    setTimeout(() => { if (window.opener) window.close(); }, 900);
 
   }catch(err){
     console.error(err);

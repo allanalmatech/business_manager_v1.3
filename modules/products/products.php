@@ -398,11 +398,14 @@ let allLocations = [];
 // Modals
 const bulkImportModal = new bootstrap.Modal(document.getElementById('mdlBulkImport'));
 const qrCaptureModal = new bootstrap.Modal(document.getElementById('mdlQRCapture'));
+document.getElementById('mdlQRCapture').addEventListener('hidden.bs.modal', stopQRImagePolling);
 
 // QR Scanner variables
 let qrScannerActive = false;
 let qrStream = null;
 let qrPickedFile = null;
+let qrImagePollTimer = null;
+let qrImagePollBaseline = '';
 
 function showUnitFields(){
   const t = document.getElementById('unit_type').value;
@@ -658,6 +661,7 @@ function openQRCapture() {
   
   // Initialize phone scanning immediately (only mode available)
   initPhoneScanning();
+  startQRImagePolling();
 }
 
 function resetQRCaptureModal() {
@@ -674,6 +678,7 @@ function resetQRCaptureModal() {
   
   // Stop phone scanning
   stopPhoneScanning();
+  stopQRImagePolling();
 }
 
 function switchQRMode(mode) {
@@ -725,16 +730,19 @@ function initPhoneScanning() {
 function generatePhoneQRCode() {
   const qrContainer = document.getElementById('phoneQRCode');
 
-  if (!currentProductId) {
+  if (!Number.isInteger(Number(currentProductId)) || Number(currentProductId) <= 0) {
     qrContainer.innerHTML = `<div class="text-danger small">Save/Edit a product first.</div>`;
     return;
   }
 
   // Get server IP from input or default
-  const serverIP = customServerIP || window.location.hostname || 'localhost';
+  const configuredHost = (customServerIP || window.location.hostname || 'localhost').trim();
+  const serverHost = configuredHost.replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+  const protocol = /^https:\/\//i.test(configuredHost) || (!customServerIP && window.location.protocol === 'https:') ? 'https' : 'http';
+  const appPath = String(BASE_URL || '').replace(/\/$/, '');
   
   // Generate mobile URL without CSRF (will be generated server-side)
-  const mobileUrl = `http://${serverIP}/business_manager_v1.2/modules/products/capture.php?pid=${currentProductId}`;
+  const mobileUrl = `${protocol}://${serverHost}${appPath}/modules/products/capture.php?pid=${encodeURIComponent(currentProductId)}`;
   
   // Generate QR code using QR Server API (more reliable than Google Charts)
   const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(mobileUrl)}`;
@@ -947,6 +955,7 @@ async function uploadQRImage() {
   try {
     const response = await fetch(BASE_URL + '/api/product_images.php?action=upload', {
       method: 'POST',
+      headers: { 'Accept': 'application/json' },
       body: formData
     });
     
@@ -967,21 +976,52 @@ async function uploadQRImage() {
       return;
     }
     
-    setQRMessage('Upload successful ');
+    setQRMessage('Upload successful. Returning to the product form...');
     
     // Add image to product gallery
     addImageToGallery(json.data.url);
+    await loadProductImages(currentProductId);
     
     // Close modal after a short delay
-    setTimeout(() => {
-      qrCaptureModal.hide();
-    }, 1000);
+    closeQRCaptureAndReturn();
     
   } catch (err) {
     console.error(err);
     setQRMessage('Network error uploading image.', true);
     btnUpload.disabled = false;
   }
+}
+
+function startQRImagePolling() {
+  stopQRImagePolling();
+  qrImagePollBaseline = productImages.join('|');
+  qrImagePollTimer = window.setInterval(async () => {
+    if (!currentProductId || !qrCaptureModal) return;
+    const previous = qrImagePollBaseline;
+    await loadProductImages(currentProductId);
+    const current = productImages.join('|');
+    if (current !== previous) {
+      qrImagePollBaseline = current;
+      setQRMessage('Image uploaded. Returning to the product form...');
+      closeQRCaptureAndReturn();
+    }
+  }, 2500);
+}
+
+function stopQRImagePolling() {
+  if (qrImagePollTimer) {
+    window.clearInterval(qrImagePollTimer);
+    qrImagePollTimer = null;
+  }
+}
+
+function closeQRCaptureAndReturn() {
+  stopQRImagePolling();
+  const modalElement = document.getElementById('mdlQRCapture');
+  modalElement.addEventListener('hidden.bs.modal', () => {
+    if (document.getElementById('mdlProduct')) mdl.show();
+  }, { once: true });
+  qrCaptureModal.hide();
 }
 
 async function loadProductImages(productId) {

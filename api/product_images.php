@@ -24,6 +24,29 @@ function out_err(string $msg, int $code = 400): void {
   exit;
 }
 
+function save_compressed_product_image(string $sourcePath, string $destinationPath): bool
+{
+  if (!function_exists('imagecreatefromstring') || !function_exists('imagejpeg')) {
+    return move_uploaded_file($sourcePath, $destinationPath);
+  }
+
+  $source = @imagecreatefromstring((string)file_get_contents($sourcePath));
+  if (!$source) return false;
+
+  $width = imagesx($source);
+  $height = imagesy($source);
+  $scale = min(1, 1600 / max($width, $height));
+  $newWidth = max(1, (int)round($width * $scale));
+  $newHeight = max(1, (int)round($height * $scale));
+  $target = imagecreatetruecolor($newWidth, $newHeight);
+  imagefill($target, 0, 0, imagecolorallocate($target, 255, 255, 255));
+  imagecopyresampled($target, $source, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
+  $saved = imagejpeg($target, $destinationPath, 82);
+  imagedestroy($source);
+  imagedestroy($target);
+  return $saved;
+}
+
 $isAjax = (
   (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest')
   || (isset($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'application/json') !== false)
@@ -87,6 +110,16 @@ try {
     if ($file['size'] > 6 * 1024 * 1024) {
       out_err('File size too large. Maximum 6MB allowed');
     }
+
+    $stmt = $db->prepare("SELECT images FROM products WHERE id=? LIMIT 1");
+    $stmt->bind_param("i", $productId);
+    $stmt->execute();
+    $row = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
+    if (!$row) out_err('Product not found', 404);
+
+    $images = json_decode($row['images'] ?? '[]', true) ?: [];
+    if (count($images) >= 5) out_err('Maximum 5 images allowed');
     
     // Create upload directory if it doesn't exist
     $uploadDir = __DIR__ . '/../uploads/products/';
@@ -96,28 +129,19 @@ try {
     
     // Generate unique filename
     $extension = upload_image_ext_for_file($file['tmp_name']);
-    if ($extension === null) { http_response_code(400); echo json_encode(['success'=>false,'message'=>'Invalid image file']); exit; }
-    $filename = upload_random_name('product_' . $productId . '_capture', $extension);
+    if ($extension === null) { out_err('Invalid image file'); }
+    $filename = upload_random_name('product_' . $productId . '_capture', 'jpg');
     $filepath = $uploadDir . $filename;
     
     // Move uploaded file
-    if (!move_uploaded_file($file['tmp_name'], $filepath)) {
-      out_err('Failed to save uploaded file');
+    if (!save_compressed_product_image($file['tmp_name'], $filepath)) {
+      out_err('Failed to compress and save uploaded file', 500);
     }
     
     // Return relative URL for storage
     $url = 'uploads/products/' . $filename;
     
     // Add the image to the product's images JSON array in database
-    $stmt = $db->prepare("SELECT images FROM products WHERE id=? LIMIT 1");
-    $stmt->bind_param("i", $productId);
-    $stmt->execute();
-    $row = $stmt->get_result()->fetch_assoc();
-    $stmt->close();
-    
-    $images = json_decode($row['images'] ?? '[]', true) ?: [];
-    if (count($images) >= 5) out_err('Maximum 5 images allowed');
-    
     // Add the new image to the array
     $images[] = $url;
     $jsonImages = json_encode($images);
