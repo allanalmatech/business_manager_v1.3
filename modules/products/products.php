@@ -317,7 +317,7 @@ require_once __DIR__ . '/../../templates/layout/header.php';
               <div class="card-body">
                 <h6 class="card-title">Step 1: Scan this QR Code</h6>
                 <p class="card-text small text-muted">Use your phone camera to scan this code</p>
-                <div id="phoneQRCode" style="width:200px; height:200px; margin:0 auto; background:#fff; border:2px solid #dee2e6; border-radius:8px; display:flex; align-items:center; justify-content:center;">
+                <div id="phoneQRCode" style="width:min(100%, 264px); min-height:264px; margin:0 auto; padding:10px; background:#fff; border:2px solid #dee2e6; border-radius:8px; display:flex; align-items:center; justify-content:center; overflow:hidden;">
                   <div class="text-center">
                     <div class="spinner-border text-primary mb-2"></div>
                     <div class="small">Generating QR...</div>
@@ -754,18 +754,18 @@ function generatePhoneQRCode() {
           <span class="visually-hidden">Loading QR code...</span>
         </div>
       </div>
-      <img id="qrCodeImage" src="${qrApiUrl}" width="240" height="240" alt="QR Code" 
+       <img id="qrCodeImage" src="${qrApiUrl}" width="240" height="240" alt="QR Code"
            class="img-fluid border border-secondary" 
-           style="display:none;" 
+           style="display:none; width:240px; max-width:100%; height:auto; image-rendering:pixelated;"
            onload="this.style.display='block'; this.previousElementSibling.style.display='none';"
            onerror="this.style.display='none'; document.getElementById('qrError').style.display='block';">
       <div id="qrError" class="text-danger small" style="display:none;">
         Failed to load QR code. <button class="btn btn-sm btn-outline-primary" onclick="generatePhoneQRCode()">Retry</button>
       </div>
       <div class="small text-muted mt-2">QR Code Generated</div>
-      <div class="small text-muted mt-2">
-        <strong>URL:</strong><br>
-        <code style="font-size: 11px; word-break: break-all;">${mobileUrl}</code>
+       <div class="small text-muted mt-2 qr-url-preview">
+         <strong>URL:</strong><br>
+         <code style="display:block; max-width:100%; max-height:3.8em; overflow:auto; font-size:11px; line-height:1.35; word-break:break-all;">${mobileUrl}</code>
       </div>
     </div>
   `;
