@@ -76,20 +76,35 @@ function v1_public_image_url(string $path): string
     return v1_public_base_url() . '/' . ltrim($path, '/');
 }
 
+function v1_catalog_image_paths($value): array
+{
+    $decoded = is_array($value) ? $value : json_decode((string)$value, true);
+    if (!is_array($decoded)) {
+        $decoded = trim((string)$value) !== '' ? preg_split('/\s*,\s*/', trim((string)$value)) : [];
+    }
+
+    $paths = [];
+    foreach ($decoded as $image) {
+        if (is_array($image)) {
+            $image = $image['url'] ?? ($image['path'] ?? ($image['file'] ?? ''));
+        }
+        $path = trim((string)$image);
+        if ($path !== '' && !in_array($path, $paths, true)) {
+            $paths[] = $path;
+        }
+    }
+    return $paths;
+}
+
 function v1_catalog_product(array $row): array
 {
-    $rawImages = json_decode((string)($row['images'] ?? '[]'), true);
     $images = [];
-    if (is_array($rawImages)) {
-        foreach ($rawImages as $index => $image) {
-            $path = trim((string)$image);
-            if ($path === '') continue;
-            $images[] = [
-                'url' => v1_public_image_url($path),
-                'position' => count($images),
-                'is_primary' => count($images) === 0,
-            ];
-        }
+    foreach (v1_catalog_image_paths($row['images'] ?? '[]') as $path) {
+        $images[] = [
+            'url' => v1_public_image_url($path),
+            'position' => count($images),
+            'is_primary' => count($images) === 0,
+        ];
     }
     $stock = (float)($row['stock_qty'] ?? 0);
     $unitType = (string)($row['unit_type'] ?? 'pieces');
