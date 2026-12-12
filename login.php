@@ -8,13 +8,14 @@ require_once __DIR__ . '/includes/audit.php';
 require_once __DIR__ . '/includes/branding.php';
 
 $BASE_URL = $GLOBALS['BASE_URL'] ?? '';
+$recovery = $recovery ?? null;
 
 $error = '';
 $notice = isset($_GET['database_emptied'])
     ? 'Database was emptied successfully. Re-run setup or restore a backup before signing in.'
     : '';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($recovery === null && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $csrf = $_POST['csrf'] ?? '';
     if (!hash_equals($_SESSION['csrf'] ?? '', $csrf)) {
         $error = "Invalid session. Refresh and try again.";
@@ -83,11 +84,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?>
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Login</title>
+  <title><?= $recovery === null ? 'Login' : 'Password recovery' ?></title>
   <meta name="theme-color" content="#e9eef6">
   <link rel="icon" type="image/svg+xml" href="<?= htmlspecialchars($GLOBALS['BASE_URL'] ?? '') ?>/assets/img/favicon.svg">
   <link rel="stylesheet" href="<?= htmlspecialchars($GLOBALS['BASE_URL'] ?? '') ?>/assets/vendor/bootstrap-icons/bootstrap-icons.min.css">
@@ -171,7 +172,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <span class="auth-logo"><img src="<?= htmlspecialchars($loginLogo) ?>" alt=""></span>
                   <?php endif; ?>
                   <h3 class="auth-title"><?= htmlspecialchars(brand_name()) ?></h3>
-                  <p class="auth-sub">Sign in to continue to your dashboard.</p>
+                   <p class="auth-sub">Access your Business Manager workspace.</p>
 
                   <div class="mt-4 small" style="opacity:.95;">
                     <div class="d-flex gap-2 align-items-center mb-2">
@@ -199,6 +200,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="col-lg-7">
               <div class="auth-body">
 
+                <?php if ($recovery === null): ?>
+                <div id="signInPanel">
                 <div class="d-flex align-items-center justify-content-between mb-3">
                   <div>
                     <h5 class="mb-0 fw-bold">Sign in</h5>
@@ -247,7 +250,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                       <input class="form-check-input" type="checkbox" id="rememberMe" name="remember" value="1">
                       <label class="form-check-label small" for="rememberMe">Remember me</label>
                     </div>
-                    <a class="small" href="<?= htmlspecialchars($BASE_URL) ?>/modules/auth/forgot_password.php">Forgot password?</a>
+                    <a class="small" id="showRecovery" href="<?= htmlspecialchars($BASE_URL) ?>/modules/auth/forgot_password.php">Forgot password?</a>
                   </div>
 
                   <button class="btn btn-primary w-100 btn-auth">
@@ -255,8 +258,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                   </button>
                 </form>
 
-                <!-- Demo Users -->
-                
+                </div>
+                <?php endif; ?>
+
+                <div id="recoveryPanel"<?= $recovery === null ? ' hidden' : '' ?>>
+                  <?php require __DIR__ . '/templates/auth_recovery_form.php'; ?>
+                </div>
 
               </div>
             </div>
@@ -274,6 +281,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </div>
 
 <script>
+  const signInPanel = document.getElementById('signInPanel');
+  const recoveryPanel = document.getElementById('recoveryPanel');
+  const showRecovery = document.getElementById('showRecovery');
+  if (signInPanel && recoveryPanel && showRecovery) {
+    showRecovery.addEventListener('click', (event) => {
+      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      signInPanel.hidden = true;
+      recoveryPanel.hidden = false;
+      recoveryPanel.querySelector('#recoveryEmail').focus();
+    });
+    recoveryPanel.querySelector('#backToSignIn').addEventListener('click', (event) => {
+      if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      recoveryPanel.hidden = true;
+      signInPanel.hidden = false;
+      showRecovery.focus();
+    });
+  }
+
   // Auto-fill demo account on click
   (function(){
     const u = document.querySelector('input[name="username"]');
