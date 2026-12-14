@@ -45,8 +45,7 @@ android {
 
     buildTypes {
         release {
-            // Unsigned debug keys would still build, but a shop needs a real one
-            signingConfig = keystorePropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug
+            signingConfig = signingConfigs.release
             minifyEnabled = true
             shrinkResources = true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"

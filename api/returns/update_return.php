@@ -44,9 +44,10 @@ if (empty($_SESSION['user']['id'])) {
   json_out(['success' => false, 'message' => 'Authentication required'], 401);
 }
 
-if (function_exists('user_has_permission')) {
-  $canManage = user_has_permission('pos.void') || user_has_permission('pos.manage');
-  if (!$canManage) json_out(['success' => false, 'message' => 'Insufficient permissions'], 403);
+require_once __DIR__ . '/../../includes/rbac.php';
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_out(['success' => false, 'message' => 'Method not allowed'], 405);
+if (!user_has_permission('pos.void') && !user_has_permission('pos.manage')) {
+  json_out(['success' => false, 'message' => 'Insufficient permissions'], 403);
 }
 
 $db = $GLOBALS['db'] ?? null;
@@ -126,6 +127,16 @@ try {
   $lk->close();
   if (!in_array($locked === '' ? 'pending' : $locked, ['pending','approved'], true)) {
     throw new StockError("This return was already {$locked}.");
+  }
+
+  $cap = $db->prepare('SELECT COALESCE(SUM(total), 0) FROM return_items WHERE return_id = ?');
+  if (!$cap) throw new RuntimeException('Return items unavailable');
+  $cap->bind_param('i', $returnId);
+  if (!$cap->execute()) throw new RuntimeException('Return items unavailable');
+  $returnValue = (float)$cap->get_result()->fetch_row()[0];
+  $cap->close();
+  if (!is_finite($refundAmount) || $refundAmount < 0 || round($refundAmount, 2) > round($returnValue, 2)) {
+    throw new StockError('Refund must be between zero and the returned item value.');
   }
 
   $sql = "UPDATE sale_returns SET reason = ?, status = ?, refund_amount = ?, selling_location_id = ?";

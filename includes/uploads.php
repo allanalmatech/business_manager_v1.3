@@ -2,6 +2,17 @@
 // includes/uploads.php
 declare(strict_types=1);
 
+/** Resolve only existing, regular images directly in the product upload directory. */
+function product_image_local_file(string $path, string $uploadDirectory): ?string
+{
+    if (!preg_match('~\Auploads/products/([a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.(?:jpe?g|png|gif|webp))\z~i', $path, $match)) return null;
+    $root = realpath($uploadDirectory);
+    if ($root === false) return null;
+    $candidate = $root . DIRECTORY_SEPARATOR . $match[1];
+    $resolved = realpath($candidate);
+    return $resolved !== false && dirname($resolved) === $root && !is_link($candidate) && is_file($resolved) ? $resolved : null;
+}
+
 /**
  * The saved extension always comes from the file's detected content type,
  * never from the name the browser sent.
@@ -41,19 +52,41 @@ function upload_random_name(string $prefix, string $ext): string
 }
 
 /**
- * True only for http(s) URLs whose host resolves to public addresses, so the
- * "fetch image from URL" feature cannot be pointed at the server's own network.
+ * Fetch a bounded HTTPS image using the validated IPv4 address for the connection.
  */
-function upload_url_is_public(string $url): bool
+function upload_fetch_remote_image(string $url): ?string
 {
     $p = parse_url($url);
-    if (!$p || !in_array(strtolower((string)($p['scheme'] ?? '')), ['http', 'https'], true)) return false;
-    $host = (string)($p['host'] ?? '');
-    if ($host === '') return false;
-    $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : (gethostbynamel($host) ?: []);
-    if (!$ips) return false;
+    if (!function_exists('curl_init') || !$p || !filter_var($url, FILTER_VALIDATE_URL)
+        || strtolower($p['scheme'] ?? '') !== 'https' || ($p['port'] ?? 443) !== 443
+        || isset($p['user']) || isset($p['pass'])) return null;
+    $host = $p['host'] ?? '';
+    if (!preg_match('/\A(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]*\z/i', $host)) return null;
+    $ips = gethostbynamel($host) ?: [];
+    if (!$ips) return null;
     foreach ($ips as $ip) {
-        if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) return false;
+        if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) return null;
+        $octets = array_map('intval', explode('.', $ip));
+        if ($octets[0] >= 224 || ($octets[0] === 100 && $octets[1] >= 64 && $octets[1] <= 127)
+            || ($octets[0] === 198 && in_array($octets[1], [18, 19], true))) return null;
     }
-    return true;
+    $data = '';
+    $ch = curl_init($url);
+    if (!$ch) return null;
+    $configured = curl_setopt_array($ch, [
+        CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+        CURLOPT_FOLLOWLOCATION => false,
+        CURLOPT_PROXY => '',
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT => 10,
+        CURLOPT_RESOLVE => [$host . ':443:' . $ips[0]],
+        CURLOPT_WRITEFUNCTION => static function ($handle, string $chunk) use (&$data): int {
+            if (strlen($data) + strlen($chunk) > 5 * 1024 * 1024) return 0;
+            $data .= $chunk;
+            return strlen($chunk);
+        },
+    ]);
+    $ok = $configured && curl_exec($ch) && (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE) === 200;
+    curl_close($ch);
+    return $ok && upload_image_ext_for_data($data) !== null ? $data : null;
 }

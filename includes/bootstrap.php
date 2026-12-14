@@ -144,12 +144,7 @@ if (!defined('BM_SKIP_AUTO_MIGRATE')) {
 
 require_once __DIR__ . '/auth.php';
 
-// CSRF: one token per session, enforced for every signed-in write request
 require_once __DIR__ . '/csrf.php';
-if (!$bmStateless) {
-    csrf_token();
-    csrf_enforce($isApiRequest || preg_match('~/pos_api\.php~', $reqUri) === 1);
-}
 $GLOBALS['SESSION_BACKEND'] = $sessionBackend;
 
 // Base URL for assets/links (subfolder safe)
@@ -183,5 +178,10 @@ if (!$baseResolved) {
 $GLOBALS['BASE_URL'] = $BASE_URL;
 
 if (!$bmStateless) {
-    restore_remembered_login($mysqli);
+    refresh_web_session_user($mysqli);
+    if (in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'HEAD'], true)) {
+        restore_remembered_login($mysqli);
+    }
+    csrf_token();
+    csrf_enforce($isApiRequest || preg_match('~/pos_api\.php~', $reqUri) === 1);
 }

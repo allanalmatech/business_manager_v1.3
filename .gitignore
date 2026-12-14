@@ -1,6 +1,7 @@
 # Local install state (written by setup.php)
 config/db.local.php
 config/installed.lock
+config/setup.enabled
 config/app.php
 # Runtime files
 storage/logs/*.log
@@ -8,6 +9,14 @@ storage/backups/*
 !storage/backups/.gitkeep
 error_log
 *.zip
+/.env
+/.env.*
+!/.env.example
+/config.php
+*.pem
+*.key
+*.p12
+*.jks
 # Never commit database dumps with live data
 /*.sql
 

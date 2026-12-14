@@ -262,9 +262,11 @@ if ($route === 'auth/login') {
     $hash = hash('sha256', $token); // only the hash is stored; the token itself is shown once
     $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
     $uid = (int)$user['id'];
-    $st = $db->prepare("INSERT INTO api_devices (user_id, name, token_hash, last_seen_at, last_ip) VALUES (?,?,?,NOW(),?)");
-    $st->bind_param('isss', $uid, $deviceName, $hash, $ip);
-    $st->execute();
+    $tag = auth_credential_tag((string)$user['password_hash']);
+    $st = $db->prepare("INSERT INTO api_devices (user_id, name, token_hash, last_seen_at, last_ip, credential_tag) VALUES (?,?,?,NOW(),?,?)");
+    if (!$st) v1_fail('Device sign-in is unavailable.', 503);
+    $st->bind_param('issss', $uid, $deviceName, $hash, $ip, $tag);
+    if (!$st->execute()) v1_fail('Device sign-in is unavailable.', 503);
     $deviceId = (int)$st->insert_id;
     $st->close();
 
@@ -282,7 +284,9 @@ if (!preg_match('/^[a-f0-9]{64}$/', $token)) v1_fail('Sign in again.', 401, ['co
 
 $hash = hash('sha256', $token);
 $st = $db->prepare("SELECT d.id AS device_id, d.revoked_at, u.id, u.role_id, u.username, u.full_name, u.is_active, r.name AS role
-                    FROM api_devices d JOIN users u ON u.id = d.user_id JOIN roles r ON r.id = u.role_id WHERE d.token_hash = ? LIMIT 1");
+                     FROM api_devices d JOIN users u ON u.id = d.user_id JOIN roles r ON r.id = u.role_id
+                     WHERE d.token_hash = ? AND BINARY d.credential_tag = BINARY SHA2(u.password_hash, 256) LIMIT 1");
+if (!$st) v1_fail('Device sign-in is unavailable.', 503);
 $st->bind_param('s', $hash);
 $st->execute();
 $me = $st->get_result()->fetch_assoc();
@@ -311,6 +315,10 @@ switch ($route) {
         v1_out(['ok' => true] + v1_context($db, $me));
 
     case 'sync/pull':
+        // This legacy feed contains the full catalog, stock and customer data.
+        foreach (['products.view', 'contacts.view'] as $permission) {
+            if (!user_has_permission($permission)) v1_fail('You are not allowed to download the offline dataset.', 403, ['code' => 'offline_access_denied']);
+        }
         $since = max(0, (int)($_GET['since'] ?? 0));
         $res = sync_pull($db, $since, (int)($_GET['limit'] ?? 500));
         $st = $db->prepare("UPDATE api_devices SET last_pull_version = ? WHERE id = ?");

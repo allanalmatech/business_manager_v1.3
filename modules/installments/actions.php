@@ -32,8 +32,7 @@ $hasContacts = table_exists($db, 'contacts');
 function handle_delete_installment(): array {
   global $db, $user_id;
 
-  // Accept id from POST or GET (some UI uses a GET redirect)
-  $id = (int)($_REQUEST['id'] ?? 0);
+  $id = (int)($_POST['id'] ?? 0);
     
     if ($id <= 0) {
         return ['success' => false, 'message' => 'Invalid installment ID'];
@@ -118,7 +117,7 @@ function handle_record_payment(): array {
         $db->begin_transaction();
         
         // Verify installment is overdue
-        $check = $db->prepare("SELECT amount_due, amount_paid, status FROM installments WHERE id = ? AND status = 'overdue' LIMIT 1");
+        $check = $db->prepare("SELECT amount_due, amount_paid, status FROM installments WHERE id = ? AND status = 'overdue' LIMIT 1 FOR UPDATE");
         if (!$check) throw new Exception('Prepare failed');
         $check->bind_param('i', $installment_id);
         $check->execute();
@@ -130,7 +129,8 @@ function handle_record_payment(): array {
         }
         
         $new_paid = (float)$inst['amount_paid'] + $amount;
-        $remaining = (float)$inst['amount_due'] - $new_paid;
+        $remaining = round((float)$inst['amount_due'] - $new_paid, 2);
+        if ($remaining < 0) throw new Exception('Payment exceeds the remaining balance');
         
         // Record payment
         $st = $db->prepare("INSERT INTO installment_payments 
@@ -138,7 +138,7 @@ function handle_record_payment(): array {
             VALUES (?, ?, ?, ?, ?, ?, NOW())");
         if (!$st) throw new Exception('Prepare failed');
         $st->bind_param('idsssi', $installment_id, $amount, $method, $reference, $notes, $user_id);
-        $st->execute();
+        if (!$st->execute()) throw new Exception('Could not record payment');
         $st->close();
         
         // Update installment totals and status
@@ -146,7 +146,7 @@ function handle_record_payment(): array {
         $st = $db->prepare("UPDATE installments SET amount_paid = ?, status = ?, updated_at = NOW() WHERE id = ? LIMIT 1");
         if (!$st) throw new Exception('Prepare failed');
         $st->bind_param('dsi', $new_paid, $new_status, $installment_id);
-        $st->execute();
+        if (!$st->execute()) throw new Exception('Could not update installment balance');
         $st->close();
         
         $db->commit();
@@ -317,7 +317,7 @@ if ($user_id <= 0) {
 
 require_permission('installments.update');
 
-$action = trim((string)($_REQUEST['action'] ?? ''));
+$action = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' ? trim((string)($_POST['action'] ?? '')) : '';
 $message = '';
 $message_type = '';
 

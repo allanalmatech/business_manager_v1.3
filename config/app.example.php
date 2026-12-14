@@ -7,7 +7,7 @@ return [
     'mobile_apk_url' => 'https://github.com/allanalmatech/business_manager_v1.3/releases/download/mobile-latest/business-manager.apk',
     // Set this in config/app.php on the live server. Never commit the real key.
     'catalog_api_key' => '',
-    'public_url' => '',
+    'public_url' => '', // Canonical HTTPS URL including any app subfolder; required for reset email.
     'timezone'     => 'Africa/Kampala',
 
     'base_url'     => '', // auto-detect if empty

@@ -50,6 +50,7 @@ if ($recovery === null && $_SERVER['REQUEST_METHOD'] === 'POST') {
             session_regenerate_id(true);
             unset($_SESSION['csrf']);
             csrf_token();
+            $_SESSION['credential_tag'] = auth_credential_tag((string)$user['password_hash']);
 
              $_SESSION['user'] = [
                  'id'      => (int)$user['id'],

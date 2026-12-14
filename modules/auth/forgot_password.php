@@ -22,11 +22,13 @@ if ($isPost && !csrf_is_valid()) {
 } elseif ($isPost && $action === 'request_reset') {
     if (strlen($email) > 190 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $recovery['error'] = 'Please enter a valid email address.';
+    } elseif (!preg_match('~\Ahttps://[^/?#]+(?:/[^?#]*)?\z~i', BM_PUBLIC_URL)) {
+        $recovery['error'] = 'Password recovery by email is unavailable. Contact your administrator.';
     } else {
         $identifier = 'reset:' . $email;
         if (login_throttle_wait($db, $identifier) === 0) {
             login_record_attempt($db, $identifier, false);
-            $stmt = $db->prepare('SELECT username FROM users WHERE email = ? AND is_active = 1 LIMIT 1');
+            $stmt = $db->prepare('SELECT username, password_hash FROM users WHERE email = ? AND is_active = 1 LIMIT 1');
             if ($stmt) {
                 $stmt->bind_param('s', $email);
                 $user = $stmt->execute() ? $stmt->get_result()->fetch_assoc() : null;
@@ -34,15 +36,14 @@ if ($isPost && !csrf_is_valid()) {
                 if ($user) {
                     $resetToken = bin2hex(random_bytes(32));
                     $hash = hash('sha256', $resetToken);
-                    $stmt = $db->prepare('INSERT INTO password_resets (email, token, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 1 HOUR))');
+                    $tag = auth_credential_tag((string)$user['password_hash']);
+                    $stmt = $db->prepare('INSERT INTO password_resets (email, token, expires_at, credential_tag) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 1 HOUR), ?)');
                     if ($stmt) {
-                        $stmt->bind_param('ss', $email, $hash);
+                        $stmt->bind_param('sss', $email, $hash, $tag);
                         $saved = $stmt->execute();
                         $stmt->close();
                         if ($saved) {
-                            $scheme = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http';
-                            $base = BM_PUBLIC_URL !== '' ? BM_PUBLIC_URL : $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . ($GLOBALS['BASE_URL'] ?? '');
-                            $link = $base . '/modules/auth/forgot_password.php?token=' . $resetToken;
+                            $link = BM_PUBLIC_URL . '/modules/auth/forgot_password.php?token=' . $resetToken;
                             send_email($email, 'Reset your password', "Hello {$user['username']},\n\nUse this link within one hour to choose a new password:\n\n{$link}\n\nIf you did not request this, ignore this email.");
                         }
                     }
@@ -60,19 +61,7 @@ if ($isPost && !csrf_is_valid()) {
     } elseif ($password !== ($_POST['confirm_password'] ?? null)) {
         $recovery['error'] = 'Passwords do not match.';
     } else {
-        $hash = hash('sha256', $token);
-        $passwordHash = password_hash($password, PASSWORD_DEFAULT);
-        // Change the matching account and consume its reset token in one statement.
-        $stmt = $db->prepare('UPDATE users u JOIN password_resets pr ON pr.email = u.email
-            SET u.password_hash = ?, u.must_change_password = 0, u.updated_at = NOW(), pr.used = 1
-            WHERE pr.token = ? AND pr.expires_at > NOW() AND pr.used = 0 AND u.is_active = 1');
-        $updated = false;
-        if ($stmt) {
-            $stmt->bind_param('ss', $passwordHash, $hash);
-            $updated = $stmt->execute() && $stmt->affected_rows > 0;
-            $stmt->close();
-        }
-        if ($updated) {
+        if (auth_complete_password_reset($db, $token, $password)) {
             $recovery['step'] = 'done';
         } else {
             $recovery['step'] = 'request';

@@ -165,7 +165,7 @@ function handle_edit_payment(): array {
         $db->begin_transaction();
         
         // Get current payment details
-        $check = $db->prepare("SELECT installment_id, amount, method, reference, notes, payment_date FROM installment_payments WHERE id = ? LIMIT 1");
+        $check = $db->prepare("SELECT installment_id, amount, method, reference, notes, payment_date FROM installment_payments WHERE id = ? LIMIT 1 FOR UPDATE");
         if (!$check) throw new Exception('Prepare failed');
         $check->bind_param('i', $payment_id);
         $check->execute();
@@ -177,7 +177,7 @@ function handle_edit_payment(): array {
         }
         
         // Get installment details to validate amount
-        $inst_check = $db->prepare("SELECT amount_due, amount_paid FROM installments WHERE id = ? LIMIT 1");
+        $inst_check = $db->prepare("SELECT amount_due, amount_paid FROM installments WHERE id = ? LIMIT 1 FOR UPDATE");
         if (!$inst_check) throw new Exception('Prepare failed');
         $inst_check->bind_param('i', $current_payment['installment_id']);
         $inst_check->execute();
@@ -203,8 +203,8 @@ function handle_edit_payment(): array {
             SET amount = ?, method = ?, reference = ?, notes = ?, payment_date = ?, user_id = ?
             WHERE id = ? LIMIT 1");
         if (!$update_payment) throw new Exception('Prepare failed');
-        $update_payment->bind_param('dssisii', $amount, $method, $reference, $notes, $payment_date, $user_id, $payment_id);
-        $update_payment->execute();
+        $update_payment->bind_param('dssssii', $amount, $method, $reference, $notes, $payment_date, $user_id, $payment_id);
+        if (!$update_payment->execute()) throw new Exception('Could not update payment');
         $update_payment->close();
         
         // Update installment totals
@@ -213,7 +213,7 @@ function handle_edit_payment(): array {
             WHERE id = ? LIMIT 1");
         if (!$update_installment) throw new Exception('Prepare failed');
         $update_installment->bind_param('di', $new_paid, $current_payment['installment_id']);
-        $update_installment->execute();
+        if (!$update_installment->execute()) throw new Exception('Could not update installment balance');
         $update_installment->close();
         
         $db->commit();
@@ -245,7 +245,7 @@ function handle_delete_payment(): array {
         $db->begin_transaction();
         
         // Get payment details before deletion
-        $check = $db->prepare("SELECT installment_id, amount FROM installment_payments WHERE id = ? LIMIT 1");
+        $check = $db->prepare("SELECT installment_id, amount FROM installment_payments WHERE id = ? LIMIT 1 FOR UPDATE");
         if (!$check) throw new Exception('Prepare failed');
         $check->bind_param('i', $payment_id);
         $check->execute();
@@ -257,7 +257,7 @@ function handle_delete_payment(): array {
         }
         
         // Get current installment details
-        $inst_check = $db->prepare("SELECT amount_paid FROM installments WHERE id = ? LIMIT 1");
+        $inst_check = $db->prepare("SELECT amount_paid FROM installments WHERE id = ? LIMIT 1 FOR UPDATE");
         if (!$inst_check) throw new Exception('Prepare failed');
         $inst_check->bind_param('i', $payment['installment_id']);
         $inst_check->execute();
@@ -270,12 +270,13 @@ function handle_delete_payment(): array {
         
         // Calculate new amount paid
         $new_paid = (float)$installment['amount_paid'] - (float)$payment['amount'];
+        if (round($new_paid, 2) < 0) throw new Exception('The installment balance must be reconciled before deleting this payment');
         
         // Delete the payment
         $delete_payment = $db->prepare("DELETE FROM installment_payments WHERE id = ? LIMIT 1");
         if (!$delete_payment) throw new Exception('Prepare failed');
         $delete_payment->bind_param('i', $payment_id);
-        $delete_payment->execute();
+        if (!$delete_payment->execute()) throw new Exception('Could not delete payment');
         $delete_payment->close();
         
         // Update installment totals
@@ -284,7 +285,7 @@ function handle_delete_payment(): array {
             WHERE id = ? LIMIT 1");
         if (!$update_installment) throw new Exception('Prepare failed');
         $update_installment->bind_param('di', $new_paid, $payment['installment_id']);
-        $update_installment->execute();
+        if (!$update_installment->execute()) throw new Exception('Could not update installment balance');
         $update_installment->close();
         
         $db->commit();
@@ -325,7 +326,7 @@ function handle_record_payment(int $id): array {
         $db->begin_transaction();
         
         // Verify installment exists and get current amounts
-        $check = $db->prepare("SELECT amount_due, amount_paid, status FROM installments WHERE id = ? LIMIT 1");
+        $check = $db->prepare("SELECT amount_due, amount_paid, status FROM installments WHERE id = ? LIMIT 1 FOR UPDATE");
         if (!$check) throw new Exception('Prepare failed');
         $check->bind_param('i', $id);
         $check->execute();
@@ -360,7 +361,7 @@ function handle_record_payment(int $id): array {
           if (!$st) throw new Exception('Prepare failed');
           $st->bind_param('idsssi', $id, $amount, $method, $reference, $notes, $user_id);
         }
-        $st->execute();
+        if (!$st->execute()) throw new Exception('Could not record payment');
         $payment_id = $st->insert_id;
         $st->close();
         
@@ -369,7 +370,7 @@ function handle_record_payment(int $id): array {
         $st = $db->prepare("UPDATE installments SET amount_paid = ?, status = ?, updated_at = NOW() WHERE id = ? LIMIT 1");
         if (!$st) throw new Exception('Prepare failed');
         $st->bind_param('dsi', $new_paid, $new_status, $id);
-        $st->execute();
+        if (!$st->execute()) throw new Exception('Could not update installment balance');
         $st->close();
         
         $db->commit();

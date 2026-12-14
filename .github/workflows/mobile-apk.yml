@@ -1,15 +1,15 @@
-name: Publish mobile APK
+name: Build and verify signed mobile APK
 
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build-and-publish:
+  build-and-verify:
     runs-on: ubuntu-latest
+    environment: mobile-release
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -29,19 +29,31 @@ jobs:
 
       - name: Build release APK
         working-directory: mobile
+        env:
+          KEYSTORE_B64: ${{ secrets.BM_ANDROID_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.BM_ANDROID_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.BM_ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.BM_ANDROID_KEY_ALIAS }}
+          SIGNER_SHA256: ${{ vars.BM_ANDROID_SIGNER_SHA256 }}
         run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_B64" || -z "$STORE_PASSWORD" || -z "$KEY_PASSWORD" || -z "$KEY_ALIAS" || ! "$SIGNER_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
+            echo 'Release signing configuration is missing or invalid.' >&2
+            exit 1
+          fi
+          umask 077
+          trap 'rm -f android/key.properties android/app/release.jks' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > android/app/release.jks
+          printf 'storeFile=release.jks\nstorePassword=%s\nkeyPassword=%s\nkeyAlias=%s\n' "$STORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > android/key.properties
           flutter pub get
           flutter build apk --release --dart-define=BM_BASE_URL=https://almatechconsults.com/system
+          apksigner=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
+          digest=$("$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | awk '/Signer #1 certificate SHA-256 digest:/ {print $NF}')
+          test "$digest" = "$SIGNER_SHA256"
 
-      - name: Replace latest APK release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mv mobile/build/app/outputs/flutter-apk/app-release.apk mobile/build/app/outputs/flutter-apk/business-manager.apk
-          gh release delete mobile-latest --yes --cleanup-tag || true
-          gh release create mobile-latest \
-            --target "$GITHUB_SHA" \
-            --title "Latest mobile APK" \
-            --notes "Automatically built from main at $GITHUB_SHA." \
-            --latest=false \
-            mobile/build/app/outputs/flutter-apk/business-manager.apk
+      - name: Store verified APK for release review
+        uses: actions/upload-artifact@v4
+        with:
+          name: business-manager-${{ github.sha }}
+          path: mobile/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error

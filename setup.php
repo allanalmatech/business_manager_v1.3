@@ -1,11 +1,15 @@
 <?php
-// setup.php — install or uninstall Business Manager from the browser.
+// setup.php — install Business Manager during controlled maintenance.
 //
 // Install:   runs only while no install exists. Creates the tables, your
 //            admin account, and config/db.local.php, then locks itself.
-// Uninstall: needs a super admin's username and password. Saves a database
-//            backup to storage/backups/, then removes the tables and config.
 declare(strict_types=1);
+
+// Enable temporarily from the server filesystem during controlled maintenance.
+if (!is_file(__DIR__ . '/config/setup.enabled')) {
+    http_response_code(404);
+    exit;
+}
 
 session_name('BMSETUP');
 session_start();
@@ -55,30 +59,6 @@ function s_requirements(string $root): array
     return $checks;
 }
 
-/** Writes every table's structure and rows to a .sql file. */
-function s_backup(mysqli $db, string $file): void
-{
-    $fh = fopen($file, 'w');
-    if (!$fh) throw new RuntimeException('Could not write the backup file.');
-    fwrite($fh, "-- Business Manager backup " . date('c') . "\nSET FOREIGN_KEY_CHECKS=0;\nSET NAMES utf8mb4;\n\n");
-    foreach (s_tables($db) as $t) {
-        $q = '`' . str_replace('`', '``', $t) . '`';
-        $create = $db->query("SHOW CREATE TABLE $q")->fetch_row()[1];
-        fwrite($fh, "DROP TABLE IF EXISTS $q;\n$create;\n\n");
-        $rs = $db->query("SELECT * FROM $q", MYSQLI_USE_RESULT);
-        while ($rs && ($row = $rs->fetch_row())) {
-            $vals = array_map(static function ($v) use ($db) {
-                return $v === null ? 'NULL' : "'" . $db->real_escape_string((string)$v) . "'";
-            }, $row);
-            fwrite($fh, "INSERT INTO $q VALUES (" . implode(',', $vals) . ");\n");
-        }
-        if ($rs) $rs->free();
-        fwrite($fh, "\n");
-    }
-    fwrite($fh, "SET FOREIGN_KEY_CHECKS=1;\n");
-    fclose($fh);
-}
-
 function s_import(mysqli $db, string $file): void
 {
     $sql = file_get_contents($file);
@@ -89,15 +69,6 @@ function s_import(mysqli $db, string $file): void
         if (!$db->more_results()) break;
         if (!$db->next_result()) throw new RuntimeException('Schema import failed: ' . $db->error);
     } while (true);
-}
-
-function s_rrmdir_contents(string $dir, array $keep = ['.htaccess']): void
-{
-    foreach (scandir($dir) ?: [] as $f) {
-        if ($f === '.' || $f === '..' || in_array($f, $keep, true)) continue;
-        $p = "$dir/$f";
-        if (is_dir($p)) { s_rrmdir_contents($p, []); @rmdir($p); } else { @unlink($p); }
-    }
 }
 
 /* ---------- Work out the current state ---------- */
@@ -111,7 +82,6 @@ if ($existingDb) {
 $installed = is_file($lockFile) || $hasUsers;
 
 $errors = [];
-$notice = '';
 $done   = '';
 $old = [
     'host' => 'localhost', 'database' => '', 'username' => '', 'business' => '',
@@ -182,53 +152,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
             }
         }
     } elseif ($action === 'uninstall' && $installed) {
-        $u = trim((string)($_POST['admin_user'] ?? ''));
-        $p = (string)($_POST['admin_pass'] ?? '');
-        $_SESSION['setup_fail'] = (int)($_SESSION['setup_fail'] ?? 0);
-        if ($_SESSION['setup_fail'] >= 5) {
-            $errors[] = 'Too many failed attempts. Close the browser and try again later.';
-        } elseif (!$existingDb) {
-            $errors[] = 'The database cannot be reached, so the admin account cannot be verified.';
-        } elseif (trim((string)($_POST['confirm'] ?? '')) !== 'UNINSTALL') {
-            $errors[] = 'Type UNINSTALL to confirm.';
-        } else {
-            $st = $existingDb->prepare("SELECT u.password_hash FROM users u JOIN roles r ON r.id = u.role_id WHERE u.username = ? AND u.is_active = 1 AND r.name = 'super_admin' LIMIT 1");
-            $st->bind_param('s', $u);
-            $st->execute();
-            $row = $st->get_result()->fetch_assoc();
-            $st->close();
-            if (!$row || !password_verify($p, (string)$row['password_hash'])) {
-                $_SESSION['setup_fail']++;
-                $errors[] = 'That is not an active super admin account, or the password is wrong.';
-            } else {
-                try {
-                    $dir = $ROOT . '/storage/backups';
-                    if (!is_dir($dir)) mkdir($dir, 0750, true);
-                    $backup = $dir . '/pre-uninstall-' . date('Ymd-His') . '-' . bin2hex(random_bytes(4)) . '.sql';
-                    s_backup($existingDb, $backup);
-
-                    $existingDb->query('SET FOREIGN_KEY_CHECKS=0');
-                    foreach (s_tables($existingDb) as $t) {
-                        if (!$existingDb->query('DROP TABLE `' . str_replace('`', '``', $t) . '`')) {
-                            throw new RuntimeException("Could not remove table $t: " . $existingDb->error);
-                        }
-                    }
-                    $existingDb->query('SET FOREIGN_KEY_CHECKS=1');
-                    if (!empty($_POST['delete_uploads'])) {
-                        foreach (['products', 'profiles'] as $sub) {
-                            if (is_dir("$ROOT/uploads/$sub")) s_rrmdir_contents("$ROOT/uploads/$sub");
-                        }
-                    }
-                    @unlink($localFile);
-                    @unlink($lockFile);
-                    $installed = false;
-                    $done = 'uninstalled';
-                    $notice = 'A backup of the database was saved on the server at storage/backups/' . basename($backup) . '.';
-                } catch (Throwable $e) {
-                    $errors[] = $e->getMessage();
-                }
-            }
-        }
+        // Browser setup should never be allowed to destroy installation data.
+        http_response_code(403);
+        exit('Browser uninstall is disabled. Contact your server administrator.');
     }
 }
 
@@ -279,16 +205,10 @@ $base = rtrim(str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ??
   <p class="lead"><?= $installed ? 'This copy is installed.' : 'Install the system on this server in one step.' ?></p>
 
   <?php foreach ($errors as $e): ?><div class="alert err" role="alert"><?= s_h($e) ?></div><?php endforeach; ?>
-  <?php if ($notice): ?><div class="alert warn"><?= s_h($notice) ?></div><?php endif; ?>
 
   <?php if ($done === 'installed'): ?>
     <div class="alert good" role="status">Installed. Sign in with the admin account you just created.</div>
     <a class="btn" href="<?= s_h($base) ?>/login.php">Go to sign in</a>
-
-  <?php elseif ($done === 'uninstalled'): ?>
-    <div class="alert good" role="status">Uninstalled. The tables and the saved database settings were removed.</div>
-    <p class="lead">To remove the system completely, delete this folder from the server. To start again, reload this page.</p>
-    <a class="btn" href="<?= s_h($base) ?>/setup.php">Install again</a>
 
   <?php elseif (!$installed): ?>
     <div class="card">
@@ -351,21 +271,6 @@ $base = rtrim(str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ??
       <a class="btn" href="<?= s_h($base) ?>/login.php">Open the system</a>
     </div>
 
-    <div class="card">
-      <h2>Uninstall</h2>
-      <p class="hint">Removes every table in this system's database and the saved database settings. A full backup is written to <code>storage/backups/</code> on the server first. The program files stay until you delete the folder.</p>
-      <form method="post" autocomplete="off">
-        <input type="hidden" name="csrf" value="<?= s_h($_SESSION['setup_csrf']) ?>">
-        <input type="hidden" name="action" value="uninstall">
-        <div class="grid">
-          <div><label for="u_user">Super admin username</label><input type="text" id="u_user" name="admin_user" required></div>
-          <div><label for="u_pass">Password</label><input type="password" id="u_pass" name="admin_pass" required></div>
-          <div><label for="u_confirm">Type UNINSTALL to confirm</label><input type="text" id="u_confirm" name="confirm" required></div>
-        </div>
-        <div class="row"><input type="checkbox" id="delete_uploads" name="delete_uploads" value="1"><label for="delete_uploads" style="font-weight:400">Also delete uploaded product and profile images</label></div>
-        <button type="submit" class="danger">Uninstall</button>
-      </form>
-    </div>
   <?php endif; ?>
 </main>
 </body>

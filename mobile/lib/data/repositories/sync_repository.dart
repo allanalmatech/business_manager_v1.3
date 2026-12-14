@@ -229,6 +229,11 @@ class SyncRepository extends ChangeNotifier {
         'limit': '${AppConfig.syncPageSize}',
       });
       if (res is Err<Map<String, Object?>>) {
+        if (res.code == 'offline_access_denied') {
+          // Keep queued sales and other unsent work.
+          await _applyChanges(const <String, Object?>{}, replaceEverything: true);
+          await _db.setMeta('sync_version', '0');
+        }
         return Err<void>(res.message,
             offline: res.offline,
             unauthenticated: res.unauthenticated,

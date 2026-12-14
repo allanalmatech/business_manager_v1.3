@@ -44,9 +44,10 @@ if (empty($_SESSION['user']['id'])) {
 }
 
 // Permission check
-if (function_exists('user_has_permission')) {
-  $canManage = user_has_permission('pos.void') || user_has_permission('pos.manage');
-  if (!$canManage) json_out(['success' => false, 'message' => 'Insufficient permissions'], 403);
+require_once __DIR__ . '/../../includes/rbac.php';
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') json_out(['success' => false, 'message' => 'Method not allowed'], 405);
+if (!user_has_permission('pos.void') && !user_has_permission('pos.manage')) {
+  json_out(['success' => false, 'message' => 'Insufficient permissions'], 403);
 }
 
 $db = $GLOBALS['db'] ?? null;

@@ -7,7 +7,7 @@ require_once __DIR__ . '/../../includes/bootstrap.php';
 require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../includes/rbac.php';
 
-require_admin_login();
+require_super_admin();
 
 if (!function_exists('user_has_permission') || !user_has_permission('permissions.update')) {
     http_response_code(403);

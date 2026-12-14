@@ -17,9 +17,10 @@ class Ok<T> extends Result<T> {
 }
 
 class Err<T> extends Result<T> {
-  const Err(this.message, {this.offline = false, this.unauthenticated = false, this.retryable = true});
+  const Err(this.message, {this.offline = false, this.unauthenticated = false, this.retryable = true, this.code});
 
   final String message;
+  final String? code;
 
   /// The phone could not reach the server. The work is queued, not lost.
   final bool offline;

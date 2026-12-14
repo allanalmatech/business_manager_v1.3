@@ -30,7 +30,7 @@ $uid = (int)($_SESSION['user']['id'] ?? 0);
 if ($uid <= 0) out_err('Not authenticated', 401);
 
 // Check permission
-if (!function_exists('user_has_permission') || !user_has_permission('permissions.manage')) {
+if (!is_super_admin()) {
   out_err('Permission denied', 403);
 }
 

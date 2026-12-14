@@ -321,6 +321,11 @@ if ($due_date_val !== '' && strlen($due_date_val) > 10) {
   </div>
 </div>
 
+<form id="deleteInstallmentForm" method="post" action="<?= htmlspecialchars($GLOBALS['BASE_URL']) ?>/modules/installments/actions.php">
+  <input type="hidden" name="csrf" value="<?= htmlspecialchars(csrf_token()) ?>">
+  <input type="hidden" name="action" value="delete">
+  <input type="hidden" name="id" value="<?= (int)$id ?>">
+</form>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     // Set minimum date to today
@@ -342,7 +347,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 function confirmDelete() {
     if (confirm('Are you sure you want to delete this installment? This action cannot be undone.')) {
-        window.location.href = '<?= $GLOBALS['BASE_URL'] ?>/modules/installments/actions.php?action=delete&id=<?= (int)$id ?>';
+        document.getElementById('deleteInstallmentForm').submit();
     }
 }
 </script>

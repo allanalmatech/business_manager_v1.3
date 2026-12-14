@@ -131,6 +131,46 @@ function login_record_attempt(mysqli $db, string $identifier, bool $success): vo
 
 /* ---------- Persistent sign-in ---------- */
 
+function auth_credential_tag(string $passwordHash): string
+{
+    return hash('sha256', $passwordHash);
+}
+
+/** Consume the one-time link and change the verifier in the same database statement. */
+function auth_complete_password_reset(mysqli $db, string $token, string $newPassword): bool
+{
+    $tokenHash = hash('sha256', $token);
+    $passwordHash = password_hash($newPassword, PASSWORD_DEFAULT);
+    $stmt = $db->prepare('UPDATE users u JOIN password_resets pr ON pr.email = u.email
+        SET u.password_hash = ?, u.must_change_password = 0, u.updated_at = NOW(), pr.used = 1
+        WHERE pr.token = ? AND pr.expires_at > NOW() AND pr.used = 0 AND u.is_active = 1
+          AND BINARY pr.credential_tag = BINARY SHA2(u.password_hash, 256)');
+    if (!$stmt) return false;
+    $stmt->bind_param('ss', $passwordHash, $tokenHash);
+    $updated = $stmt->execute() && $stmt->affected_rows > 0;
+    $stmt->close();
+    return $updated;
+}
+
+function refresh_web_session_user(mysqli $db): void
+{
+    if (empty($_SESSION['user'])) return;
+    $id = (int)($_SESSION['user']['id'] ?? 0);
+    $stmt = $db->prepare('SELECT u.role_id, u.password_hash, r.name AS role FROM users u JOIN roles r ON r.id = u.role_id WHERE u.id = ? AND u.is_active = 1');
+    $row = null;
+    if ($stmt) {
+        $stmt->bind_param('i', $id);
+        $row = $stmt->execute() ? $stmt->get_result()->fetch_assoc() : null;
+        $stmt->close();
+    }
+    if (!$row || !hash_equals(auth_credential_tag((string)$row['password_hash']), (string)($_SESSION['credential_tag'] ?? ''))) {
+        unset($_SESSION['user'], $_SESSION['credential_tag']);
+        return;
+    }
+    $_SESSION['user']['role_id'] = (int)$row['role_id'];
+    $_SESSION['user']['role'] = (string)$row['role'];
+}
+
 const REMEMBER_COOKIE = 'BMREMEMBER';
 const REMEMBER_DAYS = 30;
 
@@ -162,10 +202,11 @@ function revoke_remember_token(mysqli $db): void
 {
     $raw = (string)($_COOKIE[REMEMBER_COOKIE] ?? '');
     $parts = explode(':', $raw, 2);
-    if (count($parts) !== 2 || !preg_match('/^[a-f0-9]{32}$/', $parts[0])) return;
-    $stmt = $db->prepare('DELETE FROM remember_tokens WHERE selector = ?');
+    if (count($parts) !== 2 || !preg_match('/\A[a-f0-9]{32}\z/', $parts[0]) || !preg_match('/\A[a-f0-9]{64}\z/', $parts[1])) return;
+    $hash = hash('sha256', $parts[1]);
+    $stmt = $db->prepare('DELETE FROM remember_tokens WHERE selector = ? AND token_hash = ?');
     if ($stmt) {
-        $stmt->bind_param('s', $parts[0]);
+        $stmt->bind_param('ss', $parts[0], $hash);
         $stmt->execute();
         $stmt->close();
     }
@@ -173,15 +214,17 @@ function revoke_remember_token(mysqli $db): void
 
 function issue_remember_token(mysqli $db, int $userId): void
 {
+    $credentialTag = (string)($_SESSION['credential_tag'] ?? '');
+    if ($credentialTag === '') return;
     revoke_remember_token($db);
     $selector = bin2hex(random_bytes(16));
     $validator = bin2hex(random_bytes(32));
     $tokenHash = hash('sha256', $validator);
     $expiresAt = date('Y-m-d H:i:s', time() + (REMEMBER_DAYS * 86400));
 
-    $stmt = $db->prepare('INSERT INTO remember_tokens (selector, token_hash, user_id, expires_at) VALUES (?, ?, ?, ?)');
+    $stmt = $db->prepare('INSERT INTO remember_tokens (selector, token_hash, user_id, expires_at, credential_tag) VALUES (?, ?, ?, ?, ?)');
     if (!$stmt) return;
-    $stmt->bind_param('ssis', $selector, $tokenHash, $userId, $expiresAt);
+    $stmt->bind_param('ssiss', $selector, $tokenHash, $userId, $expiresAt, $credentialTag);
     if (!$stmt->execute()) {
         $stmt->close();
         return;
@@ -205,7 +248,7 @@ function restore_remembered_login(mysqli $db): void
     $parts = explode(':', $raw, 2);
     if (count($parts) !== 2 || !preg_match('/^[a-f0-9]{32}$/', $parts[0]) || !preg_match('/^[a-f0-9]{64}$/', $parts[1])) return;
 
-    $stmt = $db->prepare('SELECT t.id, t.token_hash, u.id AS user_id, u.role_id, r.name AS role, u.username, u.full_name FROM remember_tokens t JOIN users u ON u.id = t.user_id JOIN roles r ON r.id = u.role_id WHERE t.selector = ? AND t.expires_at > NOW() AND u.is_active = 1 LIMIT 1');
+    $stmt = $db->prepare('SELECT t.token_hash, t.credential_tag, u.id AS user_id, u.role_id, r.name AS role, u.username, u.full_name FROM remember_tokens t JOIN users u ON u.id = t.user_id JOIN roles r ON r.id = u.role_id WHERE t.selector = ? AND t.expires_at > NOW() AND u.is_active = 1 AND BINARY t.credential_tag = BINARY SHA2(u.password_hash, 256) LIMIT 1');
     if (!$stmt) return;
     $stmt->bind_param('s', $parts[0]);
     $stmt->execute();
@@ -213,12 +256,19 @@ function restore_remembered_login(mysqli $db): void
     $stmt->close();
 
     if (!$row || !hash_equals((string)$row['token_hash'], hash('sha256', $parts[1]))) {
-        revoke_remember_token($db);
         clear_remember_cookie();
         return;
     }
 
-    session_regenerate_id(true);
+    $hash = hash('sha256', $parts[1]);
+    $stmt = $db->prepare('DELETE FROM remember_tokens WHERE selector = ? AND token_hash = ? AND expires_at > NOW()');
+    if (!$stmt) return;
+    $stmt->bind_param('ss', $parts[0], $hash);
+    $consumed = $stmt->execute() && $stmt->affected_rows === 1;
+    $stmt->close();
+    if (!$consumed || !session_regenerate_id(true)) return;
+    unset($_SESSION['csrf'], $_SESSION['csrf_token']);
+    $_SESSION['credential_tag'] = (string)$row['credential_tag'];
     $_SESSION['user'] = [
         'id' => (int)$row['user_id'],
         'role_id' => (int)$row['role_id'],
@@ -228,11 +278,5 @@ function restore_remembered_login(mysqli $db): void
         'full_name' => (string)$row['full_name'],
     ];
 
-    $stmt = $db->prepare('DELETE FROM remember_tokens WHERE selector = ?');
-    if ($stmt) {
-        $stmt->bind_param('s', $parts[0]);
-        $stmt->execute();
-        $stmt->close();
-    }
     issue_remember_token($db, (int)$row['user_id']);
 }

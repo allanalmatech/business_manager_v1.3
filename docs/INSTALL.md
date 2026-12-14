@@ -7,6 +7,12 @@
 - Apache with `mod_rewrite` (the `.htaccess` rules protect internal folders)
 - Writable folders: `config/`, `uploads/`, `storage/`
 
+## Security prerequisites
+
+Before using `setup.php`, restrict access to the installer at the web-server or VPN layer, then create an empty `config/setup.enabled` file on the server. Remove the marker immediately after maintenance. Verify database and upload backups by restoring them into an isolated environment.
+
+For password-reset email, set `public_url` in the untracked `config/app.php` to the canonical HTTPS URL, including the app subfolder if used.
+
 ## Install
 
 1. Put the files on the server. To get one-click updates later, use git:
@@ -19,13 +25,14 @@ The installer writes `config/db.local.php` and `config/installed.lock`. Neither 
 
 ## Update
 
+For a security-sensitive upgrade, follow the [hardened deployment runbook](HARDENED_DEPLOYMENT.md) before promoting the release.
+
 Administration → Updates → **Check for updates** → **Update now**.
 This pulls the latest code from git and applies any database changes. It only works when the site was installed with `git clone` and the host lets PHP run `git`. Otherwise upload the new files and press **Update database** on the same page.
 
 ## Uninstall
 
-Open `setup.php`, enter a super admin's username and password and type `UNINSTALL`.
-A full database backup is saved to `storage/backups/` first. Then the tables and saved database settings are removed. Delete the folder to remove the program files.
+Browser uninstall is disabled. Decommissioning is a separate operator procedure subject to the site's backup and retention policy.
 
 ## Moving an existing install to this version
 
@@ -54,4 +61,4 @@ Settings → Email and Settings → SMS. Each has a test button. SMS supports Af
 
     BM_TEST_DB_USER=user BM_TEST_DB_PASS=pass php tests/run.php
 
-Uses a scratch database (`bm_selftest`) that it creates and drops.
+Creates a new, uniquely named `bm_selftest_…` scratch database and retains it for inspection. It refuses to import into an existing database.

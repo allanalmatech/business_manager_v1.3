@@ -8,12 +8,12 @@ RewriteEngine On
 RewriteRule ^api/v1/ - [E=verifycaptcha:off]
 
 # Internal folders are never served
-RewriteRule ^(config|includes|migrations|sql|storage|cron|setup|docs|templates|\.git)(/|$) - [F,L,NC]
+RewriteRule ^(config|includes|migrations|sql|storage|cron|setup|docs|templates|tests|tools|mobile|\.git)(/|$) - [F,L,NC]
 
 # Dotfiles, dumps, archives, logs and notes are never served
 RewriteRule (^|/)\. - [F,L]
-RewriteRule \.(sql|zip|log|md|lock|bak|db)$ - [F,L,NC]
-RewriteRule ^(error_log|seed_database\.php)$ - [F,L,NC]
+RewriteRule \.(sql|zip|log|md|lock|bak|db|pem|key|p12|jks)$ - [F,L,NC]
+RewriteRule ^(error_log|config\.php|seed_database\.php)$ - [F,L,NC]
 </IfModule>
 
 <IfModule mod_headers.c>

@@ -399,6 +399,11 @@ require_once __DIR__ . '/../../templates/layout/header.php';
     </div>
   </div>
 
+<form id="deleteInstallmentForm" method="post" action="<?= htmlspecialchars($GLOBALS['BASE_URL']) ?>/modules/installments/actions.php">
+  <input type="hidden" name="csrf" value="<?= htmlspecialchars(csrf_token()) ?>">
+  <input type="hidden" name="action" value="delete">
+  <input type="hidden" name="id" value="<?= (int)$id ?>">
+</form>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     // Initialize Bootstrap modal with basic configuration
@@ -499,8 +504,7 @@ document.addEventListener('DOMContentLoaded', function() {
       const bsModal = bootstrap.Modal.getInstance(modalEl);
       if (bsModal) bsModal.hide();
 
-      // Redirect to delete action (actions.php accepts GET)
-      window.location.href = '<?= rtrim($GLOBALS['BASE_URL'], '/') ?>/modules/installments/actions.php?action=delete&id=<?= (int)$id ?>';
+      document.getElementById('deleteInstallmentForm').submit();
     });
   }
 });

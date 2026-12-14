@@ -76,7 +76,9 @@ class ApiClient {
       final String message = (body['error'] as String?) ?? (body['message'] as String?) ?? 'That did not work.';
       // 4xx will not succeed on a retry; 429 and 5xx will
       final bool retryable = res.statusCode >= 500 || res.statusCode == 429;
-      return Err<Map<String, Object?>>(message, retryable: retryable);
+      final Object? code = body['code'];
+      return Err<Map<String, Object?>>(message,
+          retryable: retryable, code: code is String ? code : null);
     } on TimeoutException {
       return const Err<Map<String, Object?>>('The server took too long to answer.', offline: true);
     } on SocketException {

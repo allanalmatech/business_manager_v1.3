@@ -3,9 +3,7 @@
 //
 //   BM_TEST_DB_USER=user BM_TEST_DB_PASS=pass php tests/run.php
 //
-// Builds a scratch database (BM_TEST_DB_NAME, default bm_selftest), installs the
-// schema and every migration, runs the checks, and drops the database again.
-// Never point it at a database you care about: it is dropped at the start.
+// Creates a new scratch database. Existing databases are never accepted or removed.
 declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
@@ -14,13 +12,13 @@ $root = dirname(__DIR__);
 $host = getenv('BM_TEST_DB_HOST') ?: 'localhost';
 $user = getenv('BM_TEST_DB_USER') ?: 'root';
 $pass = getenv('BM_TEST_DB_PASS') ?: '';
-$name = getenv('BM_TEST_DB_NAME') ?: 'bm_selftest';
-if (!preg_match('/test/i', $name)) { fwrite(STDERR, "Refusing: the test database name must contain 'test'.\n"); exit(2); }
+$name = getenv('BM_TEST_DB_NAME') ?: 'bm_selftest_' . bin2hex(random_bytes(6));
+if (!preg_match('/\Abm_selftest_[a-z0-9_]{1,48}\z/', $name)) { fwrite(STDERR, "Refusing: use an unused bm_selftest_ database name.\n"); exit(2); }
 
 $db = @new mysqli($host, $user, $pass);
 if ($db->connect_error) { fwrite(STDERR, "Cannot connect: {$db->connect_error}\n"); exit(2); }
-$db->query("DROP DATABASE IF EXISTS `$name`");
-if (!$db->query("CREATE DATABASE `$name` CHARACTER SET utf8mb4") || !$db->select_db($name)) { fwrite(STDERR, "Cannot create $name: {$db->error}\n"); exit(2); }
+if (!$db->query("CREATE DATABASE `$name` CHARACTER SET utf8mb4") || !$db->select_db($name)) { fwrite(STDERR, "Could not create a new scratch database; no schema was imported.\n"); exit(2); }
+echo "Scratch database retained for inspection: $name\n";
 $db->set_charset('utf8mb4');
 $GLOBALS['db'] = $db;
 $_SESSION = [];
@@ -42,7 +40,7 @@ function throws(callable $fn, string $class): bool {
 }
 
 echo "Schema and migrations\n";
-$sql = file_get_contents("$root/sql/business_manager_clean.sql");
+$sql = preg_replace('/^DROP TABLE IF EXISTS `[^`]+`;\R/m', '', file_get_contents("$root/sql/business_manager_clean.sql"));
 $ok = $db->multi_query($sql);
 while ($ok && $db->more_results()) { if ($r = $db->store_result()) $r->free(); $ok = $db->next_result(); }
 if ($r = $db->store_result()) $r->free();
@@ -51,6 +49,44 @@ try { $done = migrations_run($db); check('all migrations apply', count($done) ==
 catch (Throwable $e) { check('all migrations apply', false, $e->getMessage()); }
 check('migrations are not applied twice', migrations_run($db) === []);
 check('no migrations left pending', migrations_pending($db) === []);
+
+echo "Credential lifecycle\n";
+require_once "$root/includes/auth.php";
+$row = $db->query('SELECT id, password_hash FROM users ORDER BY id LIMIT 1')->fetch_assoc();
+$uid = (int)$row['id'];
+$_SESSION['user'] = ['id' => $uid];
+$_SESSION['credential_tag'] = auth_credential_tag($row['password_hash']);
+refresh_web_session_user($db);
+check('fresh session accepted', isset($_SESSION['user']['role']));
+$db->begin_transaction();
+$hash = password_hash('synthetic-new-password', PASSWORD_DEFAULT);
+$st = $db->prepare('UPDATE users SET password_hash = ? WHERE id = ?');
+$st->bind_param('si', $hash, $uid);
+$st->execute();
+refresh_web_session_user($db);
+check('old session rejected after password changes', !isset($_SESSION['user']));
+$db->rollback();
+$_SESSION = [];
+
+$db->begin_transaction();
+$email = 'reset-fixture@example.invalid';
+$st = $db->prepare('UPDATE users SET email = ? WHERE id = ?');
+$st->bind_param('si', $email, $uid);
+check('reset fixture account configured', $st->execute());
+$st->close();
+$currentTag = auth_credential_tag($row['password_hash']);
+$resetTokens = [bin2hex(random_bytes(32)), bin2hex(random_bytes(32))];
+$st = $db->prepare('INSERT INTO password_resets (email, token, expires_at, credential_tag) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 1 HOUR), ?)');
+foreach ($resetTokens as $token) {
+    $tokenHash = hash('sha256', $token);
+    $st->bind_param('sss', $email, $tokenHash, $currentTag);
+    check('reset fixture link stored', $st->execute());
+}
+$st->close();
+check('current reset link changes the password', auth_complete_password_reset($db, $resetTokens[0], 'synthetic-reset-password'));
+check('used reset link is rejected', !auth_complete_password_reset($db, $resetTokens[0], 'synthetic-other-password'));
+check('unused link from an old credential is rejected', !auth_complete_password_reset($db, $resetTokens[1], 'synthetic-other-password'));
+$db->rollback();
 
 echo "Stock\n";
 $db->query("INSERT INTO products (id, name, sku, unit_type, cost_price, wholesale_price, retail_price, is_active) VALUES (9001,'Test item','T-9001','pieces',100,150,200,1)");
@@ -95,6 +131,5 @@ require_once "$root/includes/docnum.php";
 $next = static function () use ($db): string { return doc_next_number($db, 'receipt', 2099); };
 check('a new year starts at 1 and counts up without gaps', [$next(), $next(), $next()] === ['RC-2099-000001', 'RC-2099-000002', 'RC-2099-000003']);
 
-$db->query("DROP DATABASE `$name`");
 echo "\n$pass_n passed, $fail_n failed\n";
 exit($fail_n === 0 ? 0 : 1);

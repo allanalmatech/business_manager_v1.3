@@ -10,8 +10,7 @@ function handleError($errno, $errstr, $errfile, $errline) {
   ob_end_clean();
   echo json_encode([
     'success' => false, 
-    'message' => "PHP Error: $errstr in $errfile on line $errline",
-    'error_type' => $errno
+    'message' => 'Unable to complete the request',
   ]);
   exit;
 }
@@ -22,9 +21,7 @@ function handleException($exception) {
   ob_end_clean();
   echo json_encode([
     'success' => false, 
-    'message' => "Exception: " . $exception->getMessage(),
-    'file' => $exception->getFile(),
-    'line' => $exception->getLine()
+    'message' => 'Unable to complete the request',
   ]);
   exit;
 }
@@ -39,6 +36,13 @@ try {
     http_response_code(401);
     ob_end_clean();
     echo json_encode(['success' => false, 'message' => 'Authentication required']);
+    exit;
+  }
+  require_once __DIR__ . '/../../includes/rbac.php';
+  if (!user_has_permission('pos.view') && !user_has_permission('pos.void') && !user_has_permission('pos.manage')) {
+    http_response_code(403);
+    ob_end_clean();
+    echo json_encode(['success' => false, 'message' => 'Insufficient permissions']);
     exit;
   }
 
@@ -138,19 +142,13 @@ try {
   ob_end_clean();
   echo json_encode([
     'success' => false, 
-    'message' => 'Caught exception: ' . $e->getMessage(),
-    'file' => $e->getFile(),
-    'line' => $e->getLine(),
-    'trace' => $e->getTraceAsString()
+    'message' => 'Unable to complete the request',
   ]);
 } catch (Error $e) {
   ob_end_clean();
   echo json_encode([
     'success' => false, 
-    'message' => 'Caught error: ' . $e->getMessage(),
-    'file' => $e->getFile(),
-    'line' => $e->getLine(),
-    'trace' => $e->getTraceAsString()
+    'message' => 'Unable to complete the request',
   ]);
 }
 ?>

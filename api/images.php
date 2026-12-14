@@ -21,7 +21,7 @@ function json_err($msg, $code=400){ http_response_code($code); echo json_encode(
 
 function compressImage($source, $destination, $quality = 75) {
     $info = getimagesize($source);
-    if ($info === false) return false;
+    if ($info === false || $info[0] * $info[1] > 16000000) return false;
     $mime = $info['mime'];
     switch ($mime) {
         case 'image/jpeg':
@@ -36,6 +36,7 @@ function compressImage($source, $destination, $quality = 75) {
         default:
             return false;
     }
+    if (!$image) return false;
     $result = imagejpeg($image, $destination, $quality);
     imagedestroy($image);
     return $result;
@@ -78,11 +79,9 @@ if ($action === 'upload') {
         $row = $stmt->get_result()->fetch_assoc();
         $stmt->close();
         $images = json_decode($row['images'] ?? '[]', true) ?: [];
-        if (!in_array($overwritePath, $images)) json_err('Invalid overwrite path');
-        $destPath = __DIR__ . '/../' . ltrim($overwritePath, '/');
-        // Ensure directory exists
-        $dir = dirname($destPath);
-        if (!is_dir($dir)) mkdir($dir, 0755, true);
+        if (!is_string($overwritePath) || !in_array($overwritePath, $images, true)) json_err('Invalid overwrite path');
+        $destPath = product_image_local_file($overwritePath, __DIR__ . '/../uploads/products');
+        if ($destPath === null) json_err('Only stored product images can be replaced');
         if (!compressImage($tmpName, $destPath, 75)) json_err('Image compression failed');
         // Return same images array to indicate replacement
         json_ok(['images' => $images]);
@@ -111,7 +110,7 @@ if ($action === 'upload') {
             $nextIndex = max($nextIndex, (int)$m[1] + 1);
         }
     }
-    $fileName = generateImageName($prod['category'], $prod['name'], $nextIndex) . '.jpg';
+    $fileName = generateImageName($prod['category'], $prod['name'], $nextIndex) . '_' . bin2hex(random_bytes(8)) . '.jpg';
     $uploadDir = __DIR__ . '/../uploads/products/';
     if (!is_dir($uploadDir)) mkdir($uploadDir, 0755, true);
     $destPath = $uploadDir . $fileName;
@@ -157,14 +156,13 @@ if ($action === 'import_url') {
             $nextIndex = max($nextIndex, (int)$m[1] + 1);
         }
     }
-    $fileName = generateImageName($prod['category'], $prod['name'], $nextIndex) . '.jpg';
+    $fileName = generateImageName($prod['category'], $prod['name'], $nextIndex) . '_' . bin2hex(random_bytes(8)) . '.jpg';
     $uploadDir = __DIR__ . '/../uploads/products/';
     if (!is_dir($uploadDir)) mkdir($uploadDir, 0755, true);
     $destPath = $uploadDir . $fileName;
 
-    if (!upload_url_is_public((string)$url)) json_err('That image address is not allowed');
-    $imgData = @file_get_contents($url, false, stream_context_create(['http'=>['timeout'=>10,'follow_location'=>0]]));
-    if ($imgData === false) json_err('Failed to fetch image from URL');
+    $imgData = upload_fetch_remote_image($url);
+    if ($imgData === null) json_err('Could not fetch a supported HTTPS image of up to 5 MiB');
     $tmp = tempnam(sys_get_temp_dir(), 'imgurl');
     file_put_contents($tmp, $imgData);
     // MIME check
@@ -206,6 +204,7 @@ if ($action === 'delete') {
     $row = $stmt->get_result()->fetch_assoc();
     $stmt->close();
     $images = json_decode($row['images'] ?? '[]', true) ?: [];
+    if (!in_array($imagePath, $images, true)) json_err('Image is not attached to this product', 404);
     $newImages = array_values(array_filter($images, fn($i) => $i !== $imagePath));
     $jsonImages = json_encode($newImages);
     $stmt = $db->prepare("UPDATE products SET images=? WHERE id=?");
@@ -213,8 +212,7 @@ if ($action === 'delete') {
     $stmt->execute();
     $stmt->close();
 
-    $fullPath = __DIR__ . '/../' . $imagePath;
-    if (is_file($fullPath)) unlink($fullPath);
+    // Detach only: older products may share a filesystem reference.
 
     audit_log('products.image_delete', 'product', (string)$productId, "Deleted image: $imagePath");
     json_ok(['images' => $newImages]);

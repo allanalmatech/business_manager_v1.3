@@ -81,6 +81,10 @@ $db = $GLOBALS['db'] ?? null;
 if (!($db instanceof mysqli)) out_err('DB not available', 500);
 
 $action = (string)($_GET['action'] ?? $_POST['action'] ?? 'list');
+if (in_array($action, ['suppliers_save', 'price_update', 'categories_save', 'categories_delete', 'create', 'update', 'scrape_image', 'upload_image', 'delete', 'stock_in_record'], true)
+    && ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    out_err('Method not allowed', 405);
+}
 
 // Permission gate (JSON-safe for AJAX)
 function need_perm(string $perm, bool $isAjax): void {
@@ -755,22 +759,9 @@ try {
       out_err('Invalid image URL format');
     }
     
-    if (!upload_url_is_public($url)) {
-      out_err('That image address is not allowed');
-    }
-
-    // Download image content
-    $ctx = stream_context_create([
-      'http' => [
-        'timeout' => 10,
-        'follow_location' => 0,
-        'user_agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-      ]
-    ]);
-    
-    $imageData = @file_get_contents($url, false, $ctx);
-    if ($imageData === false) {
-      out_err('Failed to download image from URL');
+    $imageData = upload_fetch_remote_image($url);
+    if ($imageData === null) {
+      out_err('Could not fetch a supported HTTPS image of up to 5 MiB');
     }
     
     // Validate image content
